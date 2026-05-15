@@ -1,0 +1,21 @@
+Model,Features,C,Train_L2,Val_L2,Train_L1,Val_L1
+Softmax LR,Test,0.001,0.085,0.125,0.195,0.1
+Softmax LR,Test,0.005,0.085,0.125,0.195,0.1
+Softmax LR,Test,0.01,0.085,0.125,0.195,0.1
+Softmax LR,Test,0.05,0.1,0.1,0.195,0.1
+Softmax LR,Test,0.1,0.285,0.075,0.195,0.1
+Softmax LR,Test,0.5,0.285,0.075,0.18,0.1
+Softmax LR,Test,1.0,0.285,0.075,0.08,0.125
+Softmax LR,Test,5.0,0.295,0.075,0.11,0.025
+Softmax LR,Test,10.0,0.315,0.075,0.115,0.05
+Softmax LR,Test,50.0,0.315,0.05,0.165,0.1
+Linear SVM,Test,0.001,0.23,0.075,0.23,0.075
+Linear SVM,Test,0.005,0.23,0.075,0.23,0.075
+Linear SVM,Test,0.01,0.23,0.075,0.23,0.075
+Linear SVM,Test,0.05,0.23,0.075,0.06,0.125
+Linear SVM,Test,0.1,0.23,0.075,0.085,0.125
+Linear SVM,Test,0.5,0.28,0.1,0.095,0.1
+Linear SVM,Test,1.0,0.24,0.075,0.1,0.1
+Linear SVM,Test,5.0,0.345,0.025,0.07,0.1
+Linear SVM,Test,10.0,0.315,0.075,0.1,0.125
+Linear SVM,Test,50.0,0.215,0.075,0.18,0.075

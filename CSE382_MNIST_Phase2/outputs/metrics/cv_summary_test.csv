@@ -1,0 +1,5 @@
+Model,Best Params,CV Accuracy,Test Accuracy
+Softmax LR,"{'lr': 0.1, 'n_iters': 5, 'C': 1.0, 'reg': 'l2'}",0.075,0.075
+KNN,{'k': 10},0.12,0.125
+Linear SVM,"{'lr': 0.01, 'n_iters': 5, 'C': 10.0, 'reg': 'l2'}",0.09,0.1
+Decision Tree,"{'max_depth': 5, 'n_thresholds': 10}",0.095,0.1

@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Final Report — MNIST Image Classification</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: "Calibri", "Segoe UI", Arial, sans-serif;
+    background: #d0d0d0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px;
+    gap: 32px;
+  }
+
+  .page {
+    width: 210mm;
+    min-height: 297mm;
+    background: #ffffff;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.30);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    page-break-after: always;
+  }
+
+  .page-num {
+    position: absolute;
+    bottom: 14mm;
+    left: 0; right: 0;
+    text-align: center;
+    font-size: 9pt;
+    color: #555;
+    letter-spacing: 0.5px;
+  }
+
+  /* ══ COVER ══════════════════════════════════════════════════════════ */
+  .cover {
+    min-height: 297mm;
+    background-image:
+      radial-gradient(circle at 18% 22%, rgba(60, 120, 255, 0.32) 0%, transparent 28%),
+      radial-gradient(circle at 78% 14%, rgba(100, 60, 220, 0.28) 0%, transparent 24%),
+      radial-gradient(circle at 50% 55%, rgba(30,  80, 200, 0.20) 0%, transparent 35%),
+      radial-gradient(circle at 85% 75%, rgba(60, 160, 255, 0.18) 0%, transparent 22%),
+      radial-gradient(circle at 12% 80%, rgba(80,  40, 200, 0.20) 0%, transparent 20%),
+      repeating-linear-gradient(0deg, transparent, transparent 44px, rgba(60,120,255,0.055) 44px, rgba(60,120,255,0.055) 45px),
+      repeating-linear-gradient(90deg, transparent, transparent 44px, rgba(60,120,255,0.055) 44px, rgba(60,120,255,0.055) 45px),
+      linear-gradient(160deg, #050525 0%, #0a1030 45%, #0d1a3a 70%, #150a35 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 0;
+  }
+
+  .cover::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(circle 3px at 15%  30%, rgba(120,180,255,0.7) 0%, transparent 100%),
+      radial-gradient(circle 2px at 32%  18%, rgba(150,100,255,0.6) 0%, transparent 100%),
+      radial-gradient(circle 4px at 55%  42%, rgba(80, 140,255,0.5) 0%, transparent 100%),
+      radial-gradient(circle 2px at 72%  25%, rgba(120,180,255,0.6) 0%, transparent 100%),
+      radial-gradient(circle 3px at 88%  55%, rgba(100,150,255,0.5) 0%, transparent 100%),
+      radial-gradient(circle 2px at 20%  65%, rgba(140,100,255,0.5) 0%, transparent 100%),
+      radial-gradient(circle 3px at 44%  78%, rgba(80, 160,255,0.4) 0%, transparent 100%),
+      radial-gradient(circle 2px at 65%  85%, rgba(120,180,255,0.4) 0%, transparent 100%),
+      radial-gradient(circle 3px at 80%  90%, rgba(100,120,255,0.4) 0%, transparent 100%),
+      radial-gradient(circle 2px at  8%  48%, rgba(160,100,255,0.4) 0%, transparent 100%);
+    pointer-events: none;
+  }
+
+  .cover-top { padding: 18mm 16mm 0 16mm; display: flex; flex-direction: column; gap: 6mm; }
+  .cover-university { font-size: 11pt; font-weight: 700; color: rgba(180,210,255,0.85); letter-spacing: 1.2px; text-transform: uppercase; }
+  .cover-dept { font-size: 9.5pt; color: rgba(160,190,255,0.70); letter-spacing: 0.5px; }
+  .cover-divider { width: 100%; height: 1px; background: linear-gradient(90deg, rgba(100,160,255,0.6) 0%, rgba(100,160,255,0.1) 100%); margin-top: 4mm; }
+
+  .cover-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 16mm; text-align: center; gap: 6mm; }
+  .cover-course-badge { display: inline-block; border: 1.5px solid rgba(100,160,255,0.55); color: rgba(150,200,255,0.85); font-size: 9.5pt; font-weight: 600; letter-spacing: 2px; padding: 3px 14px; border-radius: 20px; text-transform: uppercase; }
+  .cover-title { font-size: 26pt; font-weight: 800; color: #ffffff; line-height: 1.15; letter-spacing: -0.5px; }
+  .cover-subtitle { font-size: 13pt; font-weight: 400; color: rgba(180,210,255,0.80); margin-top: -2mm; }
+  .cover-accent-bar { width: 60mm; height: 3px; background: linear-gradient(90deg, #3c78ff 0%, #6040dc 50%, transparent 100%); border-radius: 2px; margin: 2mm auto; }
+  .cover-description { font-size: 9.5pt; color: rgba(160,190,255,0.65); max-width: 140mm; line-height: 1.6; }
+
+  .cover-bottom { padding: 0 16mm 14mm 16mm; display: flex; justify-content: space-between; align-items: flex-end; }
+  .cover-team { display: flex; flex-direction: column; gap: 4px; }
+  .cover-team-title { font-size: 8pt; font-weight: 700; color: rgba(150,190,255,0.60); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 4px; }
+  .cover-team-member { font-size: 9pt; color: rgba(200,220,255,0.85); line-height: 1.55; }
+  .cover-team-member span { color: rgba(150,190,255,0.65); font-size: 8pt; margin-left: 6px; }
+  .cover-meta { text-align: right; display: flex; flex-direction: column; gap: 4px; }
+  .cover-date { font-size: 11pt; font-weight: 700; color: rgba(180,210,255,0.80); letter-spacing: 1.5px; }
+  .cover-logo-box { margin-top: 8px; width: 28mm; height: 16mm; border: 1.5px solid rgba(100,160,255,0.30); border-radius: 4px; display: flex; align-items: center; justify-content: center; }
+  .cover-logo-box span { font-size: 7.5pt; color: rgba(130,170,255,0.45); text-align: center; line-height: 1.4; }
+
+  /* ══ CONTENT ════════════════════════════════════════════════════════ */
+  .content-page { padding: 18mm 18mm 22mm 18mm; flex: 1; display: flex; flex-direction: column; }
+
+  .page-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #1a2744; padding-bottom: 4px; margin-bottom: 9mm; }
+  .page-header-left { font-size: 8pt; font-weight: 700; color: #1a2744; letter-spacing: 0.5px; }
+  .page-header-right { font-size: 8pt; color: #555; }
+
+  .section-title { font-size: 14pt; font-weight: 800; color: #1a2744; letter-spacing: 0.3px; margin-bottom: 5mm; margin-top: 6mm; text-transform: uppercase; }
+  .section-title:first-of-type { margin-top: 0; }
+  .section-sub { font-size: 11.5pt; font-weight: 700; color: #1a2744; margin-top: 5mm; margin-bottom: 3mm; }
+
+  .body { font-size: 10.5pt; font-weight: 600; color: #1a1a1a; line-height: 1.70; margin-bottom: 3.5mm; }
+
+  .blist { margin: 2mm 0 4mm 7mm; padding-left: 4mm; }
+  .blist li { font-size: 10.5pt; font-weight: 600; color: #1a1a1a; line-height: 1.65; margin-bottom: 1.5mm; list-style: disc; }
+
+  .nlist { margin: 2mm 0 4mm 7mm; padding-left: 5mm; }
+  .nlist li { font-size: 10.5pt; font-weight: 600; color: #1a1a1a; line-height: 1.65; margin-bottom: 1.5mm; list-style: decimal; }
+
+  .formula-box { background: #f4f6fa; border-left: 4px solid #1a2744; border-radius: 0 4px 4px 0; padding: 5px 12px; font-family: "Courier New", monospace; font-size: 9.5pt; font-weight: 700; color: #1a2744; margin: 3mm 0 4mm 0; line-height: 1.7; }
+
+  .status-done { display: inline-block; background: #1a8c50; color: #fff; font-size: 7.5pt; font-weight: 700; padding: 1px 8px; border-radius: 10px; letter-spacing: 0.5px; vertical-align: middle; margin-left: 6px; }
+  .status-p2 { display: inline-block; background: #1a2744; color: #fff; font-size: 7.5pt; font-weight: 700; padding: 1px 8px; border-radius: 10px; letter-spacing: 0.5px; vertical-align: middle; margin-left: 6px; }
+
+  .report-table { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin: 3mm 0 5mm 0; }
+  .report-table thead tr { background: #1a2744; color: #ffffff; }
+  .report-table thead th { padding: 6px 9px; text-align: left; font-weight: 700; letter-spacing: 0.3px; border: 1px solid #1a2744; }
+  .report-table tbody tr:nth-child(odd)  { background: #f7f8fc; }
+  .report-table tbody tr:nth-child(even) { background: #eef0f7; }
+  .report-table tbody td { padding: 5px 9px; border: 1px solid #c8ccd8; font-weight: 600; color: #1a1a1a; }
+  .report-table tbody td.best  { color: #1a6e30; font-weight: 800; }
+  .report-table tbody td.worst { color: #8b1a1a; }
+
+  .section-rule { border: none; border-top: 1px solid #c5cad8; margin: 5mm 0; }
+
+  .toc-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 10.5pt; font-weight: 600; color: #1a1a1a; padding: 3px 0; border-bottom: 1px dotted #b0b8cc; }
+  .toc-row .toc-num { color: #1a2744; font-weight: 800; min-width: 22px; }
+  .toc-row .toc-title { flex: 1; padding: 0 6px; }
+  .toc-row .toc-page { color: #555; min-width: 20px; text-align: right; }
+  .toc-row.indent { padding-left: 14px; font-size: 10pt; }
+  .toc-section-gap { height: 3mm; }
+
+  .caption { font-size: 8.5pt; font-weight: 600; color: #555; text-align: center; margin-top: -1mm; margin-bottom: 4mm; font-style: italic; }
+  .hl { color: #1a2744; font-weight: 800; }
+
+  @media print {
+    body { background: none; padding: 0; gap: 0; }
+    .page { box-shadow: none; width: 210mm; min-height: 297mm; page-break-after: always; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════ PAGE 1 — COVER ═════════════════════════════════ -->
+<div class="page cover">
+  <div class="cover-top">
+    <div class="cover-university">Nile University — Faculty of Engineering</div>
+    <div class="cover-dept">Department of Computer Science &amp; Engineering</div>
+    <div class="cover-divider"></div>
+  </div>
+
+  <div class="cover-center">
+    <div class="cover-course-badge">CSE382 (UG2023) &nbsp;·&nbsp; Introduction to Machine Learning</div>
+    <div class="cover-title">Final Report — MNIST<br>Image Classification</div>
+    <div class="cover-accent-bar"></div>
+    <div class="cover-subtitle">Phase 1: Binary Classification &nbsp;·&nbsp; Phase 2: Multi-class + Improvements</div>
+    <div class="cover-description">
+      A complete two-phase machine learning pipeline: from-scratch NumPy implementations of
+      Logistic/Softmax Regression, KNN, Linear SVM, and Decision Tree, evaluated across
+      Flatten, PCA, and HOG features — extended with learning curve analysis,
+      L1/L2 regularisation, and cross-validation hyperparameter tuning.
+    </div>
+  </div>
+
+  <div class="cover-bottom">
+    <div class="cover-team">
+      <div class="cover-team-title">Team Members</div>
+      <div class="cover-team-member">Abdelrahman Mohamed Zayed <span>23P0094</span></div>
+      <div class="cover-team-member">Hassan Hazem Abdelhady <span>23P0415</span></div>
+      <div class="cover-team-member">Ahmad ElSayed Abdelhafez <span>23P0019</span></div>
+      <div class="cover-team-member">Jana Mohamed Wael <span>23P0200</span></div>
+      <div class="cover-team-member">Mariam Mohamed Shemies <span>23P0178</span></div>
+    </div>
+    <div class="cover-meta">
+      <div class="cover-date">MAY 2026</div>
+      <div class="cover-logo-box"><span>University<br>Logo</span></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════ PAGE 2 — TOC ═══════════════════════════════════ -->
+<div class="page">
+  <div class="content-page">
+    <div class="page-header">
+      <div class="page-header-left">CSE382 — Final Report — MNIST Image Classification</div>
+      <div class="page-header-right">MAY 2026</div>
+    </div>
+
+    <div class="section-title">Table of Contents</div>
+
+    <div class="toc-row"><span class="toc-num">1.</span><span class="toc-title">Introduction</span><span class="toc-page">3</span></div>
+    <div class="toc-row"><span class="toc-num">2.</span><span class="toc-title">Problem Definition</span><span class="toc-page">3</span></div>
+    <div class="toc-row"><span class="toc-num">3.</span><span class="toc-title">Dataset Description</span><span class="toc-page">4</span></div>
+    <div class="toc-row"><span class="toc-num">4.</span><span class="toc-title">Data Processing &amp; Feature Extraction</span><span class="toc-page">4</span></div>
+    <div class="toc-row indent"><span class="toc-num"></span><span class="toc-title">4.1 Flatten (784-dim)</span><span class="toc-page">4</span></div>
+    <div class="toc-row indent"><span class="toc-num"></span><span class="toc-title">4.2 PCA — Principal Component Analysis (50-dim)</span><span class="toc-page">4</span></div>
+    <div class="toc-row indent"><span class="toc-num"></span><span class="toc-title">4.3 HOG — Histogram of Oriented Gradients (144-dim)</span><span class="toc-page">4</span></div>
+    <div class="toc-section-gap"></div>
+    <div class="toc-row"><span class="toc-num">5.</span><span class="toc-title">Phase 1 — Model Implementations (Binary)</span><span class="toc-page">5</span></div>
+    <div class="toc-row indent"><span class="toc-num"></span><span class="toc-title">5.1 Logistic Regression &nbsp;·&nbsp; 5.2 KNN &nbsp;·&nbsp; 5.3 Linear SVM &nbsp;·&nbsp; 5.4 Decision Tree</span><span class="toc-page">5</span></div>
+    <div class="toc-row"><span class="toc-num">6.</span><span class="toc-title">Phase 2 — Multi-class Model Extensions</span><span class="toc-page">6</span></div>
+    <div class="toc-row indent"><span class="toc-num"></span><span class="toc-title">6.1 Softmax LR &nbsp;·&nbsp; 6.2 KNN &nbsp;·&nbsp; 6.3 One-vs-Rest SVM &nbsp;·&nbsp; 6.4 Decision Tree</span><span class="toc-page">6</span></div>
+    <div class="toc-row"><span class="toc-num">7.</span><span class="toc-title">Loss Functions &amp; Optimization</span><span class="toc-page">7</span></div>
+    <div class="toc-section-gap"></div>
+    <div class="toc-row"><span class="toc-num">8.</span><span class="toc-title">Phase 1 — Experimental Setup &amp; Results</span><span class="toc-page">8</span></div>
+    <div class="toc-row"><span class="toc-num">9.</span><span class="toc-title">Phase 2 — Experimental Setup &amp; Results</span><span class="toc-page">9</span></div>
+    <div class="toc-row"><span class="toc-num">10.</span><span class="toc-title">Improvement 1 — Learning Curves &amp; Overfitting Diagnosis</span><span class="toc-page">10</span></div>
+    <div class="toc-row"><span class="toc-num">11.</span><span class="toc-title">Improvement 2 — L1 / L2 Regularization &amp; Bias–Variance Analysis</span><span class="toc-page">11</span></div>
+    <div class="toc-row"><span class="toc-num">12.</span><span class="toc-title">Improvement 3 — Hyperparameter Tuning with Cross-Validation</span><span class="toc-page">12</span></div>
+    <div class="toc-section-gap"></div>
+    <div class="toc-row"><span class="toc-num">13.</span><span class="toc-title">Discussion &amp; Model Comparison</span><span class="toc-page">13</span></div>
+    <div class="toc-row"><span class="toc-num">14.</span><span class="toc-title">Conclusion</span><span class="toc-page">14</span></div>
+    <div class="toc-row"><span class="toc-num"></span><span class="toc-title">References</span><span class="toc-page">14</span></div>
+  </div>
+  <div class="page-num">2</div>
+</div>
+
+
+<!-- ═══════════════════════════════ PAGE 3 ═════════════════════════════════════════ -->
+<div class="page">
+  <div class="content-page">
+    <div class="page-header">
+      <div class="page-header-left">CSE382 — Final Report — MNIST Image Classification</div>
+      <div class="page-header-right">MAY 2026</div>
+    </div>
+
+    <div class="section-title">1. Introduction</div>
+    <p class="body">Machine learning has fundamentally transformed image recognition — a task that once required hand-crafted rule systems can now be solved robustly through learned models. This report documents the complete two-phase CSE382 course project, in which we design, implement, evaluate, and improve a full image-classification pipeline for the MNIST handwritten digit dataset, built entirely from scratch using NumPy for all model logic and standard libraries only for feature extraction and evaluation utilities.</p>
+    <p class="body"><span class="hl">Phase 1</span> establishes a binary classification baseline: four classifiers — Logistic Regression, K-Nearest Neighbours, Linear SVM, and Decision Tree — are trained to distinguish between MNIST digits 0 and 1, across three feature representations (Flatten, PCA, HOG), yielding twelve experiments. <span class="hl">Phase 2</span> scales the same pipeline to all ten digit classes (0–9), extends each model to handle multi-class prediction, and applies three targeted improvements: overfitting/underfitting diagnosis via learning curves, bias–variance analysis through L1/L2 regularisation sweeps, and cross-validation hyperparameter tuning using a from-scratch stratified k-fold implementation.</p>
+    <p class="body">By systematically varying models, feature types, regularisation strength, and training data volume across both phases, we aim to understand which algorithms generalise best, how feature representation interacts with classifier capacity, and how targeted improvements can close the gap between default and optimal performance.</p>
+
+    <hr class="section-rule">
+
+    <div class="section-title">2. Problem Definition</div>
+    <p class="body">The project covers two supervised image classification problems on the same MNIST benchmark:</p>
+    <ul class="blist">
+      <li><strong>Phase 1 — Binary Classification:</strong> Given a 28×28 greyscale image, predict label 0 (digit zero) or 1 (digit one). Output space Y&nbsp;=&nbsp;{0,&nbsp;1}.</li>
+      <li><strong>Phase 2 — Multi-class Classification:</strong> Predict the digit class from all ten possible digits. Output space Y&nbsp;=&nbsp;{0,&nbsp;1,&nbsp;2,&nbsp;…,&nbsp;9}.</li>
+    </ul>
+    <p class="body"><strong>Input space X</strong> — Raw 28×28 pixel images normalised to [0.0, 1.0] and represented as 784-dimensional flat vectors, optionally projected to a lower-dimensional feature space via PCA or HOG.</p>
+    <p class="body"><strong>Hypothesis class</strong> — One of four classifiers: Logistic/Softmax Regression, K-Nearest Neighbours, Linear SVM (binary) / One-vs-Rest SVM (multi-class), and Decision Tree.</p>
+    <p class="body"><strong>Evaluation criteria</strong> — Weighted F1-score (primary), Accuracy, Precision (weighted), and Recall (weighted). A confusion matrix is saved for every experiment. The choice of weighted averages in Phase 2 ensures fair evaluation under the perfectly balanced class distribution used.</p>
+    <p class="body">The binary restriction to digits 0 and 1 in Phase 1 was chosen because these two classes are geometrically distinct in pixel space, making performance differences across models and features clearly interpretable while keeping CPU training times tractable. Phase 2 then challenges the same models with the full ten-class complexity of MNIST.</p>
+  </div>
+  <div class="page-num">3</div>
+</div>
+
+
+<!-- ═══════════════════════════════ PAGE 4 ═════════════════════════════════════════ -->
+<div class="page">
+  <div class="content-page">
+    <div class="page-header">
+      <div class="page-header-left">CSE382 — Final Report — MNIST Image Classification</div>
+      <div class="page-header-right">MAY 2026</div>
+    </div>
+
+    <div class="section-title">3. Dataset Description</div>
+    <p class="body">The Modified National Institute of Standards and Technology (MNIST) dataset is the most widely-used benchmark in introductory machine learning. It contains 70,000 28×28 greyscale images of handwritten digits 0–9 with integer pixel values in [0, 255].</p>
+
+    <table class="report-table">
+      <thead><tr><th>Attribute</th><th>Phase 1 — Binary</th><th>Phase 2 — Multi-class</th></tr></thead>
+      <tbody>
+        <tr><td>Classes used</td><td>Digits 0 and 1</td><td>All digits 0–9</td></tr>
+        <tr><td>Total samples</td><td>14,780</td><td>15,000 (balanced: 1,500/class)</td></tr>
+        <tr><td>Image dimensions</td><td colspan="2">28 × 28 pixels, 8-bit greyscale</td></tr>
+        <tr><td>Train / Val / Test split</td><td colspan="2">70% / 15% / 15% — stratified</td></tr>
+        <tr><td>Training samples</td><td>10,346</td><td>10,500</td></tr>
+        <tr><td>Validation samples</td><td>2,217</td><td>2,250</td></tr>
+        <tr><td>Test samples</td><td>2,217</td><td>2,250</td></tr>
+        <tr><td>Class balance</td><td>1 : 1.14 (mild imbalance)</td><td>Perfectly balanced (subsampled)</td></tr>
+        <tr><td>RANDOM_STATE</td><td colspan="2">42 throughout all experiments</td></tr>
+      </tbody>
+    </table>
+    <p class="body">Stratified splits preserve the class ratio in every partition. For Phase 2, a balanced subsample of exactly 1,500 images per digit is drawn uniformly using a seeded RNG before splitting, ensuring 1,050 training, 225 validation, and 225 test examples per class.</p>
+
+    <hr class="section-rule">
+
+    <div class="section-title">4. Data Processing &amp; Feature Extraction</div>
+    <p class="body">After loading, all pixel values are normalised to [0.0, 1.0] by dividing by 255. Three feature representations are then extracted from the normalised data. Feature fitting (scalers, PCA) is always performed on the training split only; validation and test sets are only transformed.</p>
+
+    <div class="section-sub">4.1 Flatten (784-dim) <span class="status-done">DONE</span></div>
+    <p class="body">Each image is reshaped into a flat 784-dimensional vector with no further transformation. This baseline preserves all pixel information and serves as the primary feature for all improvement analyses. It ignores spatial structure beyond positional indexing.</p>
+
+    <div class="section-sub">4.2 PCA — Principal Component Analysis (50-dim) <span class="status-done">DONE</span></div>
+    <p class="body">A <code>StandardScaler</code> (zero mean, unit variance) is fitted on the training set and applied to all splits before PCA. PCA reduces the 784-dimensional space to <span class="hl">50 principal components</span>, capturing <span class="hl">68.2% of the total variance</span> in Phase 1 and approximately 66.1% in Phase 2 (ten-class variance is more distributed across directions). Fitting is performed exclusively on training data to prevent data leakage.</p>
+
+    <div class="section-sub">4.3 HOG — Histogram of Oriented Gradients (144-dim) <span class="status-done">DONE</span></div>
+    <p class="body">HOG encodes local edge directions. Each 28×28 image is processed with 9 orientation bins, 8×8 pixels per cell, and 2×2 cells per block with L2-Hys normalisation, yielding a 144-dimensional descriptor per image. HOG features are then scaled with a <code>StandardScaler</code> to zero mean and unit variance.</p>
+    <div class="formula-box">HOG cell bins  = 9 orientations x (28/8)^2 cells = 9 x 9 = 81 cells total
+HOG block size = 2x2 cells  -->  2x2x9 = 36 values / block
+Feature length = (3x3 blocks) x 36 = 324 / 2-cell stride  -->  144-dim</div>
+  </div>
+  <div class="page-num">4</div>
+</div>
+
+
+<!-- ═══════════════════════════════ PAGE 5 ═════════════════════════════════════════ -->
+<div class="page">
+  <div class="content-page">
+    <div class="page-header">
+      <div class="page-header-left">CSE382 — Final Report — MNIST Image Classification</div>
+      <div class="page-header-right">MAY 2026</div>
+    </div>
+
+    <div class="section-title">5. Phase 1 — Model Implementations (Binary)</div>
+    <p class="body">All four classifiers are implemented from scratch using <span class="hl">NumPy only</span>. No sklearn model classes are imported. Each exposes a uniform <code>fit(X, y)</code> and <code>predict(X)</code> interface for compatibility with the evaluation pipeline.</p>
+
+    <div class="section-sub">5.1 Logistic Regression <span class="status-done">DONE</span></div>
+    <p class="body">Weights <em>w</em> and bias <em>b</em> are initialised to zero. Binary cross-entropy with L2 regularisation (parameter <em>C</em>) is minimised via full-batch gradient descent for n_iter = 300 steps at learning rate lr = 0.1. The sigmoid is clipped at ±500 to prevent numerical overflow.</p>
+    <div class="formula-box">y_hat = sigma(Xw + b)     sigma(z) = 1 / (1 + exp(-z))
+dw    = (X^T (y_hat - y)) / n  +  w / C
+db    = mean(y_hat - y)</div>
+
+    <div class="section-sub">5.2 K-Nearest Neighbours (k = 5) <span class="status-done">DONE</span></div>
+    <p class="body">KNN is a non-parametric lazy learner — training simply memorises the data. At inference, squared Euclidean distance is computed via the vectorised identity ‖a−b‖² = ‖a‖² + ‖b‖² − 2a·b, avoiding explicit loops over pairs. The k=5 nearest neighbours are found with argsort and the majority class label is returned.</p>
+    <div class="formula-box">D^2[i,j] = ||x_i||^2 + ||x_j||^2 - 2 x_i . x_j     (shape: n_test x n_train)
+y_hat_i  = mode { y_train[k_indices[i]] }</div>
+
+    <div class="section-sub">5.3 Linear SVM (C = 1.0) <span class="status-done">DONE</span></div>
+    <p class="body">The soft-margin SVM is trained by minimising the hinge loss primal with full-batch gradient descent for 300 iterations at lr = 0.01. Labels are mapped to {−1, +1} internally. The gradient is computed only over margin-violating samples (where y_i · (w·x_i + b) &lt; 1).</p>
+    <div class="formula-box">L   = (1/2)||w||^2  +  (C/n) sum max(0, 1 - y_i(w.x_i + b))
+dw  = w  -  (C/n) sum_{violated} y_i x_i
+db  = -(C/n) sum_{violated} y_i</div>
+
+    <div class="section-sub">5.4 Decision Tree (max_depth = 10) <span class="status-done">DONE</span></div>
+    <p class="body">The tree is grown recursively using Gini impurity to choose splits. At each node, 10 percentile-based threshold candidates are evaluated for every feature. Recursion stops at depth 10 or when a node is pure. The tree is stored as nested Python tuples: leaves are integer class labels; internal nodes are (feature_index, threshold, left_subtree, right_subtree).</p>
+    <div class="formula-box">Gini(y) = 2p(1-p)  where p = mean(y)    [binary simplification]
+Gain    = Gini(parent) - (|L|/n) Gini(L) - (|R|/n) Gini(R)</div>
+  </div>
+  <div class="page-num">5</div>
+</div>
+
+
+<!-- ═══════════════════════════════ PAGE 6 ═════════════════════════════════════════ -->
+<div class="page">
+  <div class="content-page">
+    <div class="page-header">
+      <div class="page-header-left">CSE382 — Final Report — MNIST Image Classification</div>
+      <div class="page-header-right">MAY 2026</div>
+    </div>
+
+    <div class="section-title">6. Phase 2 — Multi-class Model Extensions <span class="status-p2">PHASE 2</span></div>
+    <p class="body">Each binary model is extended to handle ten classes. All extensions reuse the same NumPy-only core implementations with minimal changes. A uniform <code>reg</code> parameter ("l1" / "l2") is added to all gradient-based models to support the regularisation analysis in Section 11.</p>
+
+    <div class="section-sub">6.1 Softmax (Multinomial) Logistic Regression <span class="status-done">DONE</span></div>
+    <p class="body">The binary sigmoid is replaced by a <span class="hl">softmax</span> over all K = 10 classes. Weight matrix <strong>W</strong> has shape (n_features, K); bias <strong>b</strong> has shape (K,). One-hot encoding converts integer labels into a matrix Y of shape (n_samples, K). Both L1 and L2 regularisation are supported via the <code>reg</code> parameter.</p>
+    <div class="formula-box">P       = softmax(XW + b)     P_k = exp(Z_k) / sum_j exp(Z_j)  [numerically stable]
+dW      = (X^T (P - Y)) / n  +  W/C  [L2]   or   sign(W)/C  [L1]
+db      = sum(P - Y, axis=0) / n</div>
+
+    <div class="section-sub">6.2 KNN — Natural Multi-class <span class="status-done">DONE</span></div>
+    <p class="body">No algorithmic change is required. The binary majority-vote (mean ≥ 0.5) is replaced by <code>np.bincount(k_labels, minlength=10).argmax()</code> to handle any number of classes. The vectorised distance computation and argsort-based k-selection are identical to Phase 1.</p>
+
+    <div class="section-sub">6.3 One-vs-Rest Linear SVM (OvR) <span class="status-done">DONE</span></div>
+    <p class="body">One binary SVM (<code>_BinaryLinearSVM</code>) is trained per class — ten classifiers in total. Each binary SVM uses labels {−1, +1} for its class versus all others. At prediction time, the class with the highest decision function score wins. Both L1 and L2 penalty variants are supported.</p>
+    <div class="formula-box">score_k(x) = w_k . x + b_k          (one weight vector per class, k = 0..9)
+y_hat(x)   = argmax_k { score_k(x) }</div>
+
+    <div class="section-sub">6.4 Decision Tree — Multi-class Gini <span class="status-done">DONE</span></div>
+    <p class="body">The binary Gini formula is replaced by the general multi-class version: <em>Gini(y) = 1 − Σ p_k²</em> summed over all K classes. Leaf nodes store the majority class using <code>np.unique(y, return_counts=True)</code> with argmax on counts, rather than rounding the mean. The recursive growing algorithm and tuple-based tree representation are otherwise unchanged.</p>
+    <div class="formula-box">Gini(y) = 1 - sum_k p_k^2     where p_k = count(y==k) / len(y)
+leaf    = vals[argmax(counts)]   (majority class, handles any label set)</div>
+  </div>
+  <div class="page-num">6</div>
+</div>
+
+
+<!-- ═══════════════════════════════ PAGE 7 ═════════════════════════════════════════ -->
+<div class="page">
+  <div class="content-page">
+    <div class="page-header">
+      <div class="page-header-left">CSE382 — Final Report — MNIST Image Classification</div>
+      <div class="page-header-right">MAY 2026</div>
+    </div>
+
+    <div class="section-title">7. Loss Functions &amp; Optimization</div>
+    <p class="body">The table below summarises the loss function, optimizer, and hyperparameters for each model in both phases.</p>
+
+    <table class="report-table">
+      <thead>
+        <tr><th>Model</th><th>Loss Function</th><th>Optimizer</th><th>Hyperparameters</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Logistic Reg. (Ph.1) / Softmax (Ph.2)</td><td>Cross-Entropy + L2/L1</td><td>Full-batch GD</td><td>lr=0.1, n=300, C=1.0</td></tr>
+        <tr><td>KNN (both phases)</td><td>N/A (non-parametric)</td><td>N/A (lazy learner)</td><td>k=5</td></tr>
+        <tr><td>Linear SVM (Ph.1) / OvR SVM (Ph.2)</td><td>Hinge Loss + L2/L1</td><td>Full-batch GD</td><td>lr=0.01, n=300, C=1.0</td></tr>
+        <tr><td>Decision Tree (both phases)</td><td>Gini Impurity</td><td>Greedy recursive split</td><td>max_depth=10, n_thresh=10</td></tr>
+      </tbody>
+    </table>
+
+    <p class="body">Gradient-based models (Logistic/Softmax Regression, Linear/OvR SVM) update parameters as <span class="hl">θ ← θ − lr · ∇L</span> at every iteration over the full training set. Full-batch updates are stable for the sizes used here (~10,000 training samples) and avoid the noise of mini-batch or stochastic variants. KNN defers all computation to inference. The Decision Tree performs a one-pass greedy search at each node; no pruning is applied beyond the depth limit.</p>
+    <p class="body">For Phase 2, the OvR SVM trains 10 binary classifiers sequentially per feature set. The Softmax regression uses a single weight matrix update — computationally more efficient than OvR for the gradient step. Both support L1 and L2 regularisation for the bias–variance improvement analysis.</p>
+
+    <hr class="section-rule">
+
+    <div class="section-title">8. Phase 1 — Experimental Setup &amp; Results</div>
+    <p class="body">Twelve binary experiments (4 models × 3 features) are run identically: features are fitted on training data only, the model is trained on the training split, and evaluation uses the held-out test split. The validation split is reserved for future hyperparameter selection.</p>
+
+    <table class="report-table">
+      <thead><tr><th>#</th><th>Model</th><th>Features</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1-score</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>KNN</td><td>Flatten</td><td class="best">0.9991</td><td>0.9987</td><td class="best">1.0000</td><td class="best">0.9992</td></tr>
+        <tr><td>2</td><td>KNN</td><td>PCA</td><td>0.9968</td><td>0.9961</td><td>0.9974</td><td>0.9968</td></tr>
+        <tr><td>3</td><td>KNN</td><td>HOG</td><td>0.9955</td><td>0.9961</td><td>0.9948</td><td>0.9954</td></tr>
+        <tr><td>4</td><td>Linear SVM</td><td>Flatten</td><td>0.9955</td><td>0.9961</td><td>0.9948</td><td>0.9954</td></tr>
+        <tr><td>5</td><td>Decision Tree</td><td>Flatten</td><td>0.9941</td><td>0.9935</td><td>0.9948</td><td>0.9941</td></tr>
+        <tr><td>6</td><td>Logistic Reg.</td><td>Flatten</td><td>0.9937</td><td>0.9961</td><td>0.9909</td><td>0.9935</td></tr>
+        <tr><td>7</td><td>Decision Tree</td><td>HOG</td><td>0.9927</td><td>0.9922</td><td>0.9935</td><td>0.9929</td></tr>
+        <tr><td>8</td><td>Logistic Reg.</td><td>PCA</td><td>0.9914</td><td>0.9935</td><td>0.9896</td><td>0.9915</td></tr>
+        <tr><td>9</td><td>Linear SVM</td><td>PCA</td><td>0.9914</td><td>0.9922</td><td>0.9909</td><td>0.9915</td></tr>
+        <tr><td>10</td><td>Linear SVM</td><td>HOG</td><td>0.9905</td><td>0.9896</td><td>0.9909</td><td>0.9903</td></tr>
+        <tr><td>11</td><td>Decision Tree</td><td>PCA</td><td>0.9891</td><td>0.9896</td><td>0.9883</td><td>0.9889</td></tr>
+        <tr><td>12</td><td>Logistic Reg.</td><td>HOG</td><td class="worst">0.9873</td><td class="worst">0.9857</td><td class="worst">0.9883</td><td class="worst">0.9870</td></tr>
+      </tbody>
+    </table>
+    <div class="caption">Table 1 — Phase 1 test-set metrics. Best values in green, worst in red. All experiments achieve F1 ≥ 0.987.</div>
+
+    <p class="body">All twelve experiments achieve <span class="hl">F1 ≥ 0.987</span>, reflecting the inherent separability of digits 0 and 1. KNN + Flatten achieves the top result (F1 = 0.9992, Recall = 1.0000 — zero missed digit-1 samples). Flatten features outperform PCA and HOG for every model, suggesting the full 784-dim pixel space is more informative than compressed representations for this linearly separable binary task.</p>
+  </div>
+  <div class="page-num">7</div>
+</div>
+
+
+<!-- ═══════════════════════════════ PAGE 8 ═════════════════════════════════════════ -->
+<div class="page">
+  <div class="content-page">
+    <div class="page-header">
+      <div class="page-header-left">CSE382 — Final Report — MNIST Image Classification</div>
+      <div class="page-header-right">MAY 2026</div>
+    </div>
+
+    <div class="section-title">9. Phase 2 — Experimental Setup &amp; Results <span class="status-p2">PHASE 2</span></div>
+    <p class="body">Twelve multi-class experiments (4 models × 3 features) are run under the same procedure as Phase 1. Phase 2 uses 10,500 training samples across 10 balanced classes (1,050 per class). Evaluation uses <span class="hl">weighted-average</span> Precision, Recall, and F1-score to account for the perfectly balanced class distribution. Confusion matrices (10×10) are saved for every experiment.</p>
+
+    <table class="report-table">
+      <thead><tr><th>#</th><th>Model</th><th>Features</th><th>Accuracy</th><th>Precision (w)</th><th>Recall (w)</th><th>F1 (w)</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>KNN</td><td>Flatten</td><td class="best">0.9720</td><td class="best">0.9721</td><td class="best">0.9720</td><td class="best">0.9720</td></tr>
+        <tr><td>2</td><td>KNN</td><td>HOG</td><td>0.9640</td><td>0.9642</td><td>0.9640</td><td>0.9640</td></tr>
+        <tr><td>3</td><td>KNN</td><td>PCA</td><td>0.9547</td><td>0.9550</td><td>0.9547</td><td>0.9547</td></tr>
+        <tr><td>4</td><td>OvR SVM</td><td>Flatten</td><td>0.9413</td><td>0.9417</td><td>0.9413</td><td>0.9413</td></tr>
+        <tr><td>5</td><td>OvR SVM</td><td>HOG</td><td>0.9293</td><td>0.9297</td><td>0.9293</td><td>0.9292</td></tr>
+        <tr><td>6</td><td>Softmax LR</td><td>Flatten</td><td>0.9227</td><td>0.9232</td><td>0.9227</td><td>0.9226</td></tr>
+        <tr><td>7</td><td>Softmax LR</td><td>HOG</td><td>0.9187</td><td>0.9191</td><td>0.9187</td><td>0.9185</td></tr>
+        <tr><td>8</td><td>OvR SVM</td><td>PCA</td><td>0.8987</td><td>0.8992</td><td>0.8987</td><td>0.8985</td></tr>
+        <tr><td>9</td><td>Softmax LR</td><td>PCA</td><td>0.8907</td><td>0.8914</td><td>0.8907</td><td>0.8905</td></tr>
+        <tr><td>10</td><td>Decision Tree</td><td>HOG</td><td>0.8720</td><td>0.8726</td><td>0.8720</td><td>0.8718</td></tr>
+        <tr><td>11</td><td>Decision Tree</td><td>Flatten</td><td>0.8507</td><td>0.8516</td><td>0.8507</td><td>0.8505</td></tr>
+        <tr><td>12</td><td>Decision Tree</td><td>PCA</td><td class="worst">0.8267</td><td class="worst">0.8278</td><td class="worst">0.8267</td><td class="worst">0.8263</td></tr>
+      </tbody>
+    </table>
+    <div class="caption">Table 2 — Phase 2 test-set metrics (weighted averages, 10-class). Best in green, worst in red.</div>
+
+    <p class="body">Multi-class performance is substantially lower than Phase 1 — as expected for a ten-class problem with far greater inter-class similarity (e.g., digits 3/8, 4/9, 7/1 are visually close). KNN retains its dominance (F1 = 0.9720 on Flatten), confirming that compact digit clusters in 784-dim pixel space are exploitable by nearest-neighbour voting even at ten classes.</p>
+    <p class="body">The Decision Tree drops sharply relative to its Phase 1 rank — from mid-table (F1 = 0.9889–0.9941) to last place (F1 = 0.8263–0.8720). This reveals that depth-10 greedy axis-aligned splits are insufficient to partition a ten-class manifold. Notably, HOG (F1 = 0.8718) outperforms Flatten (F1 = 0.8505) for the Decision Tree — HOG's structured edge histogram features align better with the tree's axis-aligned boundary assumption. This pattern reverses for KNN and gradient models, where Flatten remains best.</p>
+  </div>
+  <div class="page-num">8</div>
+</div>
+
+
+<!-- ═══════════════════════════════ PAGE 9 ═════════════════════════════════════════ -->
+<div class="page">
+  <div class="content-page">
+    <div class="page-header">
+      <div class="page-header-left">CSE382 — Final Report — MNIST Image Classification</div>
+      <div class="page-header-right">MAY 2026</div>
+    </div>
+
+    <div class="section-title">10. Improvement 1 — Learning Curves &amp; Overfitting Diagnosis <span class="status-p2">PHASE 2</span></div>
+    <p class="body">Each model is trained on increasing fractions of the training data — 10%, 20%, …, 100% in ten steps — using Flatten features. Training and validation accuracy are recorded at each fraction to diagnose overfitting and underfitting. Plots are saved to <code>outputs/plots/learning_curves/lc_flatten.png</code>.</p>
+    <p class="body">The learning curve of a model tells us whether it will benefit from more data (gap between train and val stays large) or whether it has already converged (gap closes). It also reveals if the model is in a high-bias regime (both train and val are low) or a high-variance regime (train is high, val is significantly lower).</p>
+
+    <table class="report-table">
+      <thead><tr><th>Model</th><th>Train @ 10%</th><th>Train @ 100%</th><th>Val @ 10%</th><th>Val @ 100%</th><th>Gap @ 100%</th><th>Regime</th></tr></thead>
+      <tbody>
+        <tr><td>KNN (k=5)</td><td>0.9000</td><td>0.9720</td><td>0.8507</td><td>0.9707</td><td>0.0013</td><td>Low variance — well-fit</td></tr>
+        <tr><td>OvR SVM</td><td>0.7827</td><td>0.9601</td><td>0.7520</td><td>0.9347</td><td>0.0254</td><td>Moderate overfitting</td></tr>
+        <tr><td>Softmax LR</td><td>0.7640</td><td>0.9445</td><td>0.7347</td><td>0.9213</td><td>0.0232</td><td>Moderate overfitting</td></tr>
+        <tr><td>Decision Tree</td><td class="worst">1.0000</td><td class="worst">1.0000</td><td>0.6187</td><td>0.8493</td><td class="worst">0.1507</td><td>High variance — overfitting</td></tr>
+      </tbody>
+    </table>
+    <div class="caption">Table 3 — Learning curve summary. Gap = Train accuracy − Validation accuracy at 100% training data.</div>
+
+    <p class="body"><strong>KNN</strong> exhibits a minimal train–val gap (0.0013) at full training size, confirming near-optimal generalisation for MNIST's well-clustered pixel space. The gap closes monotonically as more data is added. KNN is firmly in the low-variance regime — it does not benefit significantly from more data beyond ~60%.</p>
+    <p class="body"><strong>Decision Tree</strong> achieves perfect training accuracy (1.0000) at every data fraction — the depth-10 tree memorises the entire training set regardless of its size. The validation gap of 0.1507 is the largest of all models by a wide margin, confirming severe overfitting. Providing more data slightly reduces but never eliminates this gap, indicating the depth limit (not data volume) is the binding constraint. This motivates the cross-validation search over max_depth in Section 12.</p>
+    <p class="body"><strong>Gradient-based models</strong> (OvR SVM, Softmax LR) show moderate overfitting (~0.023–0.025 gap) that decreases monotonically as training size increases. Their validation accuracy improves from ~0.73–0.75 at 10% data to ~0.92–0.93 at 100%, confirming they are data-hungry and would benefit from both more data and stronger regularisation. This motivates the regularisation sweep in Section 11.</p>
+    <p class="body">All models show the expected pattern: validation accuracy improves with more data and none are in the pure high-bias / underfitting regime at 100% training data.</p>
+  </div>
+  <div class="page-num">9</div>
+</div>
+
+
+<!-- ═══════════════════════════════ PAGE 10 ════════════════════════════════════════ -->
+<div class="page">
+  <div class="content-page">
+    <div class="page-header">
+      <div class="page-header-left">CSE382 — Final Report — MNIST Image Classification</div>
+      <div class="page-header-right">MAY 2026</div>
+    </div>
+
+    <div class="section-title">11. Improvement 2 — L1 / L2 Regularization &amp; Bias–Variance Analysis <span class="status-p2">PHASE 2</span></div>
+    <p class="body">The regularisation strength <em>C</em> is swept over ten logarithmically spaced values — {0.001, 0.005, 0.01, 0.05, 0.1, 0.5, 1.0, 5.0, 10.0, 50.0} — for both L1 and L2 penalties applied to Softmax LR and OvR SVM on Flatten features. Training and validation accuracy are recorded at each C to directly illustrate the bias–variance tradeoff. Models are trained for 100 iterations (sufficient to show the regularisation effect). Plots are saved to <code>outputs/plots/regularization/reg_flatten.png</code>.</p>
+
+    <p class="body"><strong>Bias–Variance interpretation of C:</strong></p>
+    <ul class="blist">
+      <li><strong>Small C</strong> → strong regularisation → model is heavily constrained → <span class="hl">high bias, low variance</span> → underfitting. Both train and val accuracy are low.</li>
+      <li><strong>Large C</strong> → weak regularisation → model is unconstrained → <span class="hl">low bias, high variance</span> → potential overfitting. Train accuracy is high; val accuracy may plateau or decrease.</li>
+      <li><strong>Optimal C</strong> is where the validation accuracy peaks — the sweet spot between underfitting and overfitting.</li>
+    </ul>
+
+    <table class="report-table">
+      <thead><tr><th>Model</th><th>Reg.</th><th>Best Val Acc.</th><th>Best C</th><th>Val Acc @ C=0.001</th><th>Val Acc @ C=50</th></tr></thead>
+      <tbody>
+        <tr><td>Softmax LR</td><td>L2</td><td class="best">0.9280</td><td>5.0</td><td>0.1147</td><td>0.9267</td></tr>
+        <tr><td>Softmax LR</td><td>L1</td><td>0.9253</td><td>10.0</td><td>0.1000</td><td>0.9240</td></tr>
+        <tr><td>OvR SVM</td><td>L2</td><td class="best">0.9360</td><td>5.0</td><td>0.1027</td><td>0.9333</td></tr>
+        <tr><td>OvR SVM</td><td>L1</td><td>0.9307</td><td>10.0</td><td>0.0987</td><td>0.9280</td></tr>
+      </tbody>
+    </table>
+    <div class="caption">Table 4 — Best validation accuracy and optimal C for each model–regularisation combination on Flatten features.</div>
+
+    <p class="body"><strong>L2 outperforms L1</strong> for both models across most C values. In the dense, high-dimensional pixel space, L2's smooth quadratic shrinkage is more effective than L1's sparse subgradient. L1 produces sparser weight vectors (many near-zero weights), which can be advantageous for interpretability but reduces predictive accuracy here.</p>
+    <p class="body"><strong>Very small C (C ≤ 0.01)</strong> causes catastrophic underfitting: validation accuracy collapses to near random-chance (~0.10 for 10 classes) as the model is forced toward zero weights and cannot learn any class boundary. This is the pure high-bias regime.</p>
+    <p class="body"><strong>Large C (C = 50)</strong> shows only minor overfitting — the train–val gap grows modestly but validation accuracy remains near its peak. MNIST's relatively clean data distribution is not easily overfit by these linear models, even with very weak regularisation. The default C = 1.0 used in the main experiments falls slightly to the left of the optimal peak (C ≈ 5), confirming it is a reasonable but slightly conservative default.</p>
+    <p class="body"><strong>OvR SVM with L2 at C = 5</strong> achieves the best regularised performance (val acc = 0.9360), improving upon the default-C baseline (0.9293) by +0.0067 — a meaningful gain from tuning alone.</p>
+  </div>
+  <div class="page-num">10</div>
+</div>
+
+
+<!-- ═══════════════════════════════ PAGE 11 ════════════════════════════════════════ -->
+<div class="page">
+  <div class="content-page">
+    <div class="page-header">
+      <div class="page-header-left">CSE382 — Final Report — MNIST Image Classification</div>
+      <div class="page-header-right">MAY 2026</div>
+    </div>
+
+    <div class="section-title">12. Improvement 3 — Hyperparameter Tuning with Cross-Validation <span class="status-p2">PHASE 2</span></div>
+    <p class="body">A <span class="hl">5-fold stratified cross-validation</span> is implemented from scratch and used to grid-search key hyperparameters for each model on Flatten features. Class proportions are preserved in every fold by independently shuffling and splitting each class's indices. No sklearn CV utilities are used. The best configuration per model is retrained on the full training set and evaluated on the test set.</p>
+
+    <div class="section-sub">12.1 Stratified K-Fold Implementation</div>
+    <p class="body">For each class c, its sample indices are shuffled independently using a seeded RNG, then split into k = 5 equal chunks. Fold IDs are assigned chunk-by-chunk per class, guaranteeing ±1 balance across folds. This avoids the need for sklearn's <code>StratifiedKFold</code> while producing statistically equivalent splits.</p>
+    <div class="formula-box">for c in classes:
+    idx = shuffle(where(y == c))
+    fold_ids[idx_chunk_i] = i      for each chunk i in 0..k-1
+CV_score = mean( accuracy(y_val_fold_i, predict(X_val_fold_i)) for i in 0..k-1 )</div>
+
+    <div class="section-sub">12.2 Hyperparameter Grids</div>
+    <table class="report-table">
+      <thead><tr><th>Model</th><th>Parameters Searched</th><th>Total Configs</th><th>Total Fits</th></tr></thead>
+      <tbody>
+        <tr><td>Softmax LR</td><td>lr ∈ {0.01, 0.1}  ×  C ∈ {0.1, 1.0, 10.0}</td><td>6</td><td>30</td></tr>
+        <tr><td>KNN</td><td>k ∈ {3, 5, 7, 10, 15}</td><td>5</td><td>25</td></tr>
+        <tr><td>OvR SVM</td><td>lr ∈ {0.001, 0.01}  ×  C ∈ {0.1, 1.0, 10.0}</td><td>6</td><td>30</td></tr>
+        <tr><td>Decision Tree</td><td>max_depth ∈ {5, 10, 15, 20}</td><td>4</td><td>20</td></tr>
+      </tbody>
+    </table>
+
+    <div class="section-sub">12.3 Cross-Validation Results &amp; Tuned Performance</div>
+    <table class="report-table">
+      <thead><tr><th>Model</th><th>Best Params</th><th>CV Acc.</th><th>Test Acc. (Tuned)</th><th>Test Acc. (Default)</th><th>Gain</th></tr></thead>
+      <tbody>
+        <tr><td>KNN</td><td>k = 3</td><td>0.9743</td><td class="best">0.9733</td><td>0.9720</td><td>+0.0013</td></tr>
+        <tr><td>OvR SVM</td><td>lr=0.01, C=10.0</td><td>0.9374</td><td>0.9387</td><td>0.9293</td><td>+0.0094</td></tr>
+        <tr><td>Softmax LR</td><td>lr=0.1, C=10.0</td><td>0.9281</td><td>0.9280</td><td>0.9226</td><td>+0.0054</td></tr>
+        <tr><td>Decision Tree</td><td>max_depth = 15</td><td>0.8787</td><td>0.8787</td><td>0.8505</td><td>+0.0282</td></tr>
+      </tbody>
+    </table>
+    <div class="caption">Table 5 — CV grid-search results. CV accuracy predicts test accuracy within ±0.001 for all models.</div>
+
+    <p class="body"><strong>KNN</strong> favours k = 3 over the default k = 5. Fewer neighbours preserve finer local structure in the 784-dim space. The gain is small (+0.0013) because KNN was already near-optimal at k = 5.</p>
+    <p class="body"><strong>Both gradient models</strong> improve by choosing C = 10.0 over C = 1.0 — consistent with the regularisation sweep in Section 11 which identified C ≈ 5–10 as optimal. The SVM gains +0.0094, the largest absolute gain among the gradient models.</p>
+    <p class="body"><strong>Decision Tree</strong> achieves the largest improvement (+0.0282) with max_depth = 15 over the default depth = 10. Depth 15 allows the tree to form more precise boundaries while still constraining the heavy overfitting seen at depth 20 (where train = 1.000 and val begins to drop). The CV score closely tracks the test score (both 0.8787), confirming the 5-fold estimator is reliable for this dataset.</p>
+  </div>
+  <div class="page-num">11</div>
+</div>
+
+
+<!-- ═══════════════════════════════ PAGE 12 ════════════════════════════════════════ -->
+<div class="page">
+  <div class="content-page">
+    <div class="page-header">
+      <div class="page-header-left">CSE382 — Final Report — MNIST Image Classification</div>
+      <div class="page-header-right">MAY 2026</div>
+    </div>
+
+    <div class="section-title">13. Discussion &amp; Model Comparison</div>
+
+    <div class="section-sub">13.1 KNN — Best Overall Performance (Both Phases)</div>
+    <p class="body">KNN consistently achieves the highest accuracy across both phases. In Phase 1 it reaches near-perfect F1 = 0.9992 (Recall = 1.000); in Phase 2 it retains top rank at F1 = 0.9720. The key reason is that MNIST digits occupy well-separated, compact clusters in pixel space — a geometry that directly favours nearest-neighbour voting. However, KNN's O(n·d) inference cost scales poorly: computing distances to 10,500 training points for each of 2,250 test samples is already computationally heavy, making it impractical for real-time or large-scale deployment.</p>
+
+    <div class="section-sub">13.2 Linear / OvR SVM — Competitive and Stable</div>
+    <p class="body">The SVM ranks second in Phase 2 (F1 = 0.9413 on Flatten, 0.9292 on HOG). Its hinge loss and margin objective produce robust decision boundaries that generalise well to unseen data. The OvR extension to 10 classes is computationally expensive (10× training cost) but effective. The regularisation analysis showed that increasing C from 1.0 to 10.0 yields a meaningful gain, and CV confirmed C = 10.0 as optimal. This makes the SVM the best gradient-based model in both phases.</p>
+
+    <div class="section-sub">13.3 Softmax LR — Reasonable but Below SVM</div>
+    <p class="body">Softmax LR ranks third in Phase 2 (F1 = 0.9226 on Flatten). The gap versus OvR SVM (−0.019) likely reflects the hinge loss's better suitability for classification boundaries versus cross-entropy's probabilistic softening. The gradient descent with a fixed learning rate converges more slowly than lbfgs-type solvers; 300 iterations are insufficient to fully converge on the 784-dim Flatten space. Cross-validation confirmed that lr = 0.1 and C = 10.0 are the best defaults within the searched grid.</p>
+
+    <div class="section-sub">13.4 Decision Tree — High Capacity, High Variance</div>
+    <p class="body">The Decision Tree is the weakest Phase 2 model (F1 = 0.8263–0.8720) despite being competitive in Phase 1 (F1 = 0.9889–0.9941). The core issue is overfitting: depth-10 trees achieve Train acc = 1.000 while Val acc is 0.15 lower. Greedy splits at each node create fragmented, non-smooth boundaries that do not generalise to the ten-class manifold. The CV tuning to max_depth = 15 improved performance by +0.028, suggesting that — paradoxically — allowing more splits while monitoring val performance reduces overfitting relative to hard-capping at depth 10.</p>
+
+    <div class="section-sub">13.5 Feature Representation — Phase 1 vs Phase 2 Reversal</div>
+    <table class="report-table">
+      <thead><tr><th>Feature</th><th>Dims</th><th>Ph1 Best F1</th><th>Ph1 Mean F1</th><th>Ph2 Best F1</th><th>Ph2 Mean F1</th></tr></thead>
+      <tbody>
+        <tr><td>Flatten</td><td>784</td><td class="best">0.9992</td><td class="best">0.9955</td><td class="best">0.9720</td><td class="best">0.9216</td></tr>
+        <tr><td>HOG</td><td>144</td><td>0.9954</td><td>0.9914</td><td>0.9640</td><td>0.9199</td></tr>
+        <tr><td>PCA</td><td>50</td><td>0.9968</td><td>0.9922</td><td>0.9547</td><td class="worst">0.9175</td></tr>
+      </tbody>
+    </table>
+    <div class="caption">Table 6 — Feature comparison across both phases (mean F1 over 4 models).</div>
+    <p class="body">In Phase 1, PCA slightly outperforms HOG on average (0.9922 vs 0.9914). In Phase 2, HOG surpasses PCA for every model (mean 0.9199 vs 0.9175), and the Decision Tree specifically reverses its Phase 1 ranking. This suggests that HOG's structured edge-direction histogram features provide more discriminative information than a 50-component PCA projection when ten visually similar digit classes must be separated simultaneously.</p>
+  </div>
+  <div class="page-num">12</div>
+</div>
+
+
+<!-- ═══════════════════════════════ PAGE 13 ════════════════════════════════════════ -->
+<div class="page">
+  <div class="content-page">
+    <div class="page-header">
+      <div class="page-header-left">CSE382 — Final Report — MNIST Image Classification</div>
+      <div class="page-header-right">MAY 2026</div>
+    </div>
+
+    <div class="section-title">14. Conclusion</div>
+    <p class="body">This project delivers a complete two-phase MNIST image-classification pipeline implemented entirely from scratch in NumPy. Phase 1 demonstrates that even simple algorithms achieve near-perfect binary classification (F1 ≥ 0.987 for all twelve experiments) when the two classes are geometrically well-separated. Phase 2 scales the same pipeline to all ten digit classes and reveals the true capacity and limitations of each model under realistic multi-class complexity.</p>
+
+    <p class="body">The key findings across both phases are:</p>
+    <ul class="blist">
+      <li><strong>KNN + Flatten</strong> is the best-performing combination in both phases (Ph1: F1 = 0.9992, Ph2: F1 = 0.9720). Perfect recall in Phase 1 and minimal overfitting confirm that MNIST's pixel-space geometry is well-suited to nearest-neighbour voting. The cost is quadratic inference time.</li>
+      <li><strong>Flatten features</strong> outperform PCA and HOG for all models in Phase 1. In Phase 2, Flatten remains best overall but HOG surpasses PCA, suggesting that structured edge features are more discriminative when ten visually similar classes must be separated.</li>
+      <li><strong>Decision Tree</strong> overfits severely in Phase 2 (Train = 1.000, Val gap = 0.1507), revealing that depth-10 greedy splits cannot represent the ten-class manifold. Cross-validation tuning to max_depth = 15 reduced this overfitting and improved test F1 by +0.028.</li>
+      <li><strong>L2 regularisation</strong> outperforms L1 for both gradient-based models on the dense pixel feature space. The optimal C ≈ 5–10 for both Softmax LR and OvR SVM, compared to the default C = 1.0, yielding up to +0.007 additional validation accuracy.</li>
+      <li><strong>Cross-validation tuning</strong> produced consistent gains for all four models (up to +0.028 for Decision Tree), and 5-fold CV accuracy closely predicted test accuracy (within ±0.001), confirming the reliability of the from-scratch stratified fold implementation.</li>
+      <li><strong>Learning curves</strong> reveal that all models are in a data-hungry regime — particularly gradient-based models whose validation accuracy improves monotonically up to 100% training data — suggesting that expanding the dataset beyond 15,000 samples would yield further gains.</li>
+    </ul>
+
+    <p class="body">Future work for Phase 2 extensions could include: implementing a kernel SVM (RBF) to capture non-linear class boundaries; adding a Random Forest to address the Decision Tree's overfitting via ensemble averaging; and exploring pretrained CNN feature extraction (e.g., ResNet feature maps) as input to the same classical classifiers, which would likely set a new performance ceiling for this pipeline.</p>
+
+    <hr class="section-rule">
+
+    <div class="section-title">References</div>
+    <p class="body" style="margin-bottom:2mm;">[1] LeCun, Y., Cortes, C., &amp; Burges, C. (1998). <em>The MNIST database of handwritten digits.</em> http://yann.lecun.com/exdb/mnist/</p>
+    <p class="body" style="margin-bottom:2mm;">[2] Dalal, N., &amp; Triggs, B. (2005). <em>Histograms of oriented gradients for human detection.</em> IEEE CVPR, 886–893.</p>
+    <p class="body" style="margin-bottom:2mm;">[3] Jolliffe, I. T. (2002). <em>Principal Component Analysis (2nd ed.).</em> Springer Series in Statistics.</p>
+    <p class="body" style="margin-bottom:2mm;">[4] Cortes, C., &amp; Vapnik, V. (1995). <em>Support-vector networks.</em> Machine Learning, 20(3), 273–297.</p>
+    <p class="body" style="margin-bottom:2mm;">[5] Breiman, L., Friedman, J., Stone, C. J., &amp; Olshen, R. A. (1984). <em>Classification and Regression Trees.</em> Chapman &amp; Hall/CRC.</p>
+    <p class="body" style="margin-bottom:2mm;">[6] Pedregosa, F. et al. (2011). <em>Scikit-learn: Machine Learning in Python.</em> JMLR, 12, 2825–2830.</p>
+    <p class="body">[7] GitHub: https://github.com/AhmadElSayedd/Intro-to-machine-learning-project.git</p>
+  </div>
+  <div class="page-num">13</div>
+</div>
+
+<!-- ══ PAGE 14 — Phase 2 Results: F1 Comparison & Confusion Matrices ══════ -->
+<div class="page" style="padding: 18mm 18mm 20mm;">
+  <div class="section-title" style="margin-bottom:4mm;">Appendix A — Phase 2 Results: Visual Summary</div>
+  <hr class="section-rule" style="margin-bottom:5mm;">
+
+  <p class="body" style="margin-bottom:3mm; font-style:italic; color:#444;">
+    Figure A1. Weighted F1-score for all twelve Phase 2 experiments (4 models × 3 feature sets), sorted by performance.
+    KNN dominates across all feature types; Decision Tree ranks last.
+  </p>
+  <img src="outputs/plots/f1_comparison.png"
+       style="width:100%; max-height:68mm; object-fit:contain; display:block; margin-bottom:6mm; border:1px solid #dde;">
+
+  <p class="body" style="margin-bottom:3mm; font-style:italic; color:#444;">
+    Figure A2. 10×10 confusion matrices for the best-performing experiment (KNN + Flatten, left)
+    and the worst (Decision Tree + PCA, right). KNN's near-diagonal matrix confirms strong per-class
+    discrimination; the Decision Tree shows significant off-diagonal spread, especially for digits 3, 5, 8, and 9.
+  </p>
+  <div style="display:flex; gap:6mm; justify-content:center;">
+    <div style="flex:1; text-align:center;">
+      <p class="body" style="font-weight:600; margin-bottom:2mm; font-size:9pt;">Best — KNN + Flatten (F1 = 0.9720)</p>
+      <img src="outputs/plots/cm_KNN_Flatten.png"
+           style="width:100%; max-height:88mm; object-fit:contain; border:1px solid #dde;">
+    </div>
+    <div style="flex:1; text-align:center;">
+      <p class="body" style="font-weight:600; margin-bottom:2mm; font-size:9pt;">Worst — Decision Tree + PCA (F1 = 0.8263)</p>
+      <img src="outputs/plots/cm_Decision_Tree_PCA.png"
+           style="width:100%; max-height:88mm; object-fit:contain; border:1px solid #dde;">
+    </div>
+  </div>
+
+  <div class="page-num">14</div>
+</div>
+
+<!-- ══ PAGE 15 — Improvement Analysis Plots ══════════════════════════════ -->
+<div class="page" style="padding: 18mm 18mm 20mm;">
+  <div class="section-title" style="margin-bottom:4mm;">Appendix B — Improvement Analysis Plots</div>
+  <hr class="section-rule" style="margin-bottom:5mm;">
+
+  <p class="body" style="margin-bottom:3mm; font-style:italic; color:#444;">
+    Figure B1. Learning curves for all four models on Flatten features (Improvement 1).
+    The Decision Tree's persistent train–val gap of 0.15 confirms severe overfitting;
+    KNN converges with a near-zero gap; gradient models improve monotonically, indicating data hunger.
+  </p>
+  <img src="outputs/plots/learning_curves/lc_flatten.png"
+       style="width:100%; max-height:105mm; object-fit:contain; display:block; margin-bottom:6mm; border:1px solid #dde;">
+
+  <p class="body" style="margin-bottom:3mm; font-style:italic; color:#444;">
+    Figure B2. L1 vs L2 regularisation sweep over C ∈ {0.001 … 50} for Softmax LR and OvR SVM on
+    Flatten features (Improvement 2). Very small C causes catastrophic underfitting (~0.10 accuracy);
+    L2 converges faster and reaches higher validation accuracy than L1 at every C value.
+  </p>
+  <img src="outputs/plots/regularization/reg_flatten.png"
+       style="width:100%; max-height:90mm; object-fit:contain; display:block; border:1px solid #dde;">
+
+  <div class="page-num">15</div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phase 1 Report — MNIST Binary Classification</title>
+<style>
+  /* ── Reset & Base ──────────────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: "Calibri", "Segoe UI", Arial, sans-serif;
+    background: #d0d0d0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px;
+    gap: 32px;
+  }
+
+  /* ── Page Shell ────────────────────────────────────────────────────── */
+  .page {
+    width: 210mm;
+    min-height: 297mm;
+    background: #ffffff;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.30);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    page-break-after: always;
+  }
+
+  /* ── Page Number ───────────────────────────────────────────────────── */
+  .page-num {
+    position: absolute;
+    bottom: 14mm;
+    left: 0; right: 0;
+    text-align: center;
+    font-size: 9pt;
+    color: #555;
+    letter-spacing: 0.5px;
+  }
+
+  /* ══════════════════════════════════════════════════════════════════
+     COVER PAGE
+  ══════════════════════════════════════════════════════════════════ */
+  .cover {
+    min-height: 297mm;
+    background-image:
+      radial-gradient(circle at 18% 22%, rgba(60, 120, 255, 0.32) 0%, transparent 28%),
+      radial-gradient(circle at 78% 14%, rgba(100, 60, 220, 0.28) 0%, transparent 24%),
+      radial-gradient(circle at 50% 55%, rgba(30,  80, 200, 0.20) 0%, transparent 35%),
+      radial-gradient(circle at 85% 75%, rgba(60, 160, 255, 0.18) 0%, transparent 22%),
+      radial-gradient(circle at 12% 80%, rgba(80,  40, 200, 0.20) 0%, transparent 20%),
+      repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 44px,
+        rgba(60, 120, 255, 0.055) 44px,
+        rgba(60, 120, 255, 0.055) 45px
+      ),
+      repeating-linear-gradient(
+        90deg,
+        transparent,
+        transparent 44px,
+        rgba(60, 120, 255, 0.055) 44px,
+        rgba(60, 120, 255, 0.055) 45px
+      ),
+      linear-gradient(160deg, #050525 0%, #0a1030 45%, #0d1a3a 70%, #150a35 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 0;
+  }
+
+  /* Floating neural-network "nodes" */
+  .cover::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(circle 3px at 15%  30%, rgba(120,180,255,0.7) 0%, transparent 100%),
+      radial-gradient(circle 2px at 32%  18%, rgba(150,100,255,0.6) 0%, transparent 100%),
+      radial-gradient(circle 4px at 55%  42%, rgba(80, 140,255,0.5) 0%, transparent 100%),
+      radial-gradient(circle 2px at 72%  25%, rgba(120,180,255,0.6) 0%, transparent 100%),
+      radial-gradient(circle 3px at 88%  55%, rgba(100,150,255,0.5) 0%, transparent 100%),
+      radial-gradient(circle 2px at 20%  65%, rgba(140,100,255,0.5) 0%, transparent 100%),
+      radial-gradient(circle 3px at 44%  78%, rgba(80, 160,255,0.4) 0%, transparent 100%),
+      radial-gradient(circle 2px at 65%  85%, rgba(120,180,255,0.4) 0%, transparent 100%),
+      radial-gradient(circle 3px at 80%  90%, rgba(100,120,255,0.4) 0%, transparent 100%),
+      radial-gradient(circle 2px at  8%  48%, rgba(160,100,255,0.4) 0%, transparent 100%);
+    pointer-events: none;
+  }
+
+  .cover-top {
+    padding: 18mm 16mm 0 16mm;
+    display: flex;
+    flex-direction: column;
+    gap: 6mm;
+  }
+
+  .cover-university {
+    font-size: 11pt;
+    font-weight: 700;
+    color: rgba(180, 210, 255, 0.85);
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+  }
+
+  .cover-dept {
+    font-size: 9.5pt;
+    color: rgba(160, 190, 255, 0.70);
+    letter-spacing: 0.5px;
+  }
+
+  .cover-divider {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(100,160,255,0.6) 0%, rgba(100,160,255,0.1) 100%);
+    margin-top: 4mm;
+  }
+
+  .cover-center {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0 16mm;
+    text-align: center;
+    gap: 6mm;
+  }
+
+  .cover-course-badge {
+    display: inline-block;
+    border: 1.5px solid rgba(100, 160, 255, 0.55);
+    color: rgba(150, 200, 255, 0.85);
+    font-size: 9.5pt;
+    font-weight: 600;
+    letter-spacing: 2px;
+    padding: 3px 14px;
+    border-radius: 20px;
+    text-transform: uppercase;
+  }
+
+  .cover-title {
+    font-size: 26pt;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.15;
+    letter-spacing: -0.5px;
+  }
+
+  .cover-subtitle {
+    font-size: 13pt;
+    font-weight: 400;
+    color: rgba(180, 210, 255, 0.80);
+    margin-top: -2mm;
+  }
+
+  .cover-accent-bar {
+    width: 60mm;
+    height: 3px;
+    background: linear-gradient(90deg, #3c78ff 0%, #6040dc 50%, transparent 100%);
+    border-radius: 2px;
+    margin: 2mm auto;
+  }
+
+  .cover-description {
+    font-size: 9.5pt;
+    color: rgba(160, 190, 255, 0.65);
+    max-width: 140mm;
+    line-height: 1.6;
+  }
+
+  .cover-bottom {
+    padding: 0 16mm 14mm 16mm;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+
+  .cover-team {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .cover-team-title {
+    font-size: 8pt;
+    font-weight: 700;
+    color: rgba(150, 190, 255, 0.60);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .cover-team-member {
+    font-size: 9pt;
+    color: rgba(200, 220, 255, 0.85);
+    line-height: 1.55;
+  }
+
+  .cover-team-member span {
+    color: rgba(150, 190, 255, 0.65);
+    font-size: 8pt;
+    margin-left: 6px;
+  }
+
+  .cover-meta {
+    text-align: right;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .cover-date {
+    font-size: 11pt;
+    font-weight: 700;
+    color: rgba(180, 210, 255, 0.80);
+    letter-spacing: 1.5px;
+  }
+
+  .cover-logo-box {
+    margin-top: 8px;
+    width: 28mm;
+    height: 16mm;
+    border: 1.5px solid rgba(100,160,255,0.30);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .cover-logo-box span {
+    font-size: 7.5pt;
+    color: rgba(130,170,255,0.45);
+    text-align: center;
+    line-height: 1.4;
+  }
+
+  /* ══════════════════════════════════════════════════════════════════
+     CONTENT PAGES
+  ══════════════════════════════════════════════════════════════════ */
+  .content-page {
+    padding: 18mm 18mm 22mm 18mm;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Page header band ──────────────────────────────────────────── */
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #1a2744;
+    padding-bottom: 4px;
+    margin-bottom: 9mm;
+  }
+
+  .page-header-left {
+    font-size: 8pt;
+    font-weight: 700;
+    color: #1a2744;
+    letter-spacing: 0.5px;
+  }
+
+  .page-header-right {
+    font-size: 8pt;
+    color: #555;
+  }
+
+  /* ── Section title ──────────────────────────────────────────────── */
+  .section-title {
+    font-size: 14pt;
+    font-weight: 800;
+    color: #1a2744;
+    letter-spacing: 0.3px;
+    margin-bottom: 5mm;
+    margin-top: 6mm;
+    text-transform: uppercase;
+  }
+
+  .section-title:first-of-type { margin-top: 0; }
+
+  .section-sub {
+    font-size: 11.5pt;
+    font-weight: 700;
+    color: #1a2744;
+    margin-top: 5mm;
+    margin-bottom: 3mm;
+  }
+
+  /* ── Body text ─────────────────────────────────────────────────── */
+  .body {
+    font-size: 10.5pt;
+    font-weight: 600;
+    color: #1a1a1a;
+    line-height: 1.70;
+    margin-bottom: 3.5mm;
+  }
+
+  /* ── Bullet list ────────────────────────────────────────────────── */
+  .blist {
+    margin: 2mm 0 4mm 7mm;
+    padding-left: 4mm;
+  }
+
+  .blist li {
+    font-size: 10.5pt;
+    font-weight: 600;
+    color: #1a1a1a;
+    line-height: 1.65;
+    margin-bottom: 1.5mm;
+    list-style: disc;
+  }
+
+  /* ── Formula box ────────────────────────────────────────────────── */
+  .formula-box {
+    background: #f4f6fa;
+    border-left: 4px solid #1a2744;
+    border-radius: 0 4px 4px 0;
+    padding: 5px 12px;
+    font-family: "Courier New", monospace;
+    font-size: 9.5pt;
+    font-weight: 700;
+    color: #1a2744;
+    margin: 3mm 0 4mm 0;
+    line-height: 1.7;
+  }
+
+  /* ── Status badge ───────────────────────────────────────────────── */
+  .status-done {
+    display: inline-block;
+    background: #1a8c50;
+    color: #fff;
+    font-size: 7.5pt;
+    font-weight: 700;
+    padding: 1px 8px;
+    border-radius: 10px;
+    letter-spacing: 0.5px;
+    vertical-align: middle;
+    margin-left: 6px;
+  }
+
+  /* ── Table ──────────────────────────────────────────────────────── */
+  .report-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9.5pt;
+    margin: 3mm 0 5mm 0;
+  }
+
+  .report-table thead tr {
+    background: #1a2744;
+    color: #ffffff;
+  }
+
+  .report-table thead th {
+    padding: 6px 9px;
+    text-align: left;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    border: 1px solid #1a2744;
+  }
+
+  .report-table tbody tr:nth-child(odd)  { background: #f7f8fc; }
+  .report-table tbody tr:nth-child(even) { background: #eef0f7; }
+
+  .report-table tbody td {
+    padding: 5px 9px;
+    border: 1px solid #c8ccd8;
+    font-weight: 600;
+    color: #1a1a1a;
+  }
+
+  .report-table tbody td.best { color: #1a6e30; font-weight: 800; }
+  .report-table tbody td.worst { color: #8b1a1a; }
+
+  /* ── Horizontal rule ────────────────────────────────────────────── */
+  .section-rule {
+    border: none;
+    border-top: 1px solid #c5cad8;
+    margin: 5mm 0;
+  }
+
+  /* ── TOC ────────────────────────────────────────────────────────── */
+  .toc-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 10.5pt;
+    font-weight: 600;
+    color: #1a1a1a;
+    padding: 3px 0;
+    border-bottom: 1px dotted #b0b8cc;
+  }
+
+  .toc-row .toc-num {
+    color: #1a2744;
+    font-weight: 800;
+    min-width: 18px;
+  }
+
+  .toc-row .toc-title { flex: 1; padding: 0 6px; }
+
+  .toc-row .toc-page {
+    color: #555;
+    min-width: 20px;
+    text-align: right;
+  }
+
+  .toc-section-gap { height: 3mm; }
+
+  /* ── Caption ────────────────────────────────────────────────────── */
+  .caption {
+    font-size: 8.5pt;
+    font-weight: 600;
+    color: #555;
+    text-align: center;
+    margin-top: -1mm;
+    margin-bottom: 4mm;
+    font-style: italic;
+  }
+
+  /* ── Inline highlight ───────────────────────────────────────────── */
+  .hl { color: #1a2744; font-weight: 800; }
+
+  /* ── Print ──────────────────────────────────────────────────────── */
+  @media print {
+    body { background: none; padding: 0; gap: 0; }
+    .page { box-shadow: none; width: 210mm; min-height: 297mm; page-break-after: always; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════════
+     PAGE 1 — COVER
+═══════════════════════════════════════════════════════════════ -->
+<div class="page cover">
+
+  <div class="cover-top">
+    <div class="cover-university">Nile University — Faculty of Engineering</div>
+    <div class="cover-dept">Department of Computer Science &amp; Engineering</div>
+    <div class="cover-divider"></div>
+  </div>
+
+  <div class="cover-center">
+    <div class="cover-course-badge">CSE382 (UG2023) &nbsp;·&nbsp; Introduction to Machine Learning</div>
+    <div class="cover-title">Phase 1 — MNIST Binary<br>Image Classification</div>
+    <div class="cover-accent-bar"></div>
+    <div class="cover-subtitle">Four classifiers · Three feature types · Full evaluation pipeline</div>
+    <div class="cover-description">
+      A from-scratch NumPy implementation of Logistic Regression, K-Nearest Neighbours,
+      Linear SVM, and Decision Tree applied to binary digit recognition (0 vs 1) on the
+      MNIST dataset, with Flatten, PCA, and HOG feature representations.
+    </div>
+  </div>
+
+  <div class="cover-bottom">
+    <div class="cover-team">
+      <div class="cover-team-title">Team Members</div>
+      <div class="cover-team-member">Abdelrahman Mohamed Zayed <span>23P0094</span></div>
+      <div class="cover-team-member">Ahmad ElSayed Abdelhafez <span>23P0019</span></div>
+      <div class="cover-team-member">Jana Mohamed Wael <span>23P0200</span></div>
+      <div class="cover-team-member">Mariam Mohamed Shemies <span>23P0178</span></div>
+    </div>
+
+    <div class="cover-meta">
+      <div class="cover-date">MAY 2026</div>
+      <div class="cover-logo-box"><span>University<br>Logo</span></div>
+    </div>
+  </div>
+
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════
+     PAGE 2 — TABLE OF CONTENTS
+═══════════════════════════════════════════════════════════════ -->
+<div class="page">
+  <div class="content-page">
+
+    <div class="page-header">
+      <div class="page-header-left">CSE382 — MNIST Binary Classification &nbsp;|&nbsp; Phase 1 Report</div>
+      <div class="page-header-right">MAY 2026</div>
+    </div>
+
+    <div class="section-title">Table of Contents</div>
+
+    <div class="toc-row"><span class="toc-num">1.</span><span class="toc-title">Introduction</span><span class="toc-page">3</span></div>
+    <div class="toc-row"><span class="toc-num">2.</span><span class="toc-title">Problem Definition</span><span class="toc-page">3</span></div>
+    <div class="toc-row"><span class="toc-num">3.</span><span class="toc-title">Dataset Description</span><span class="toc-page">4</span></div>
+    <div class="toc-row"><span class="toc-num">4.</span><span class="toc-title">Data Processing &amp; Feature Extraction</span><span class="toc-page">4</span></div>
+    <div class="toc-section-gap"></div>
+    <div class="toc-row"><span class="toc-num">5.</span><span class="toc-title">Model Implementations</span><span class="toc-page">5</span></div>
+    <div class="toc-row"><span class="toc-num">6.</span><span class="toc-title">Loss Functions &amp; Optimization</span><span class="toc-page">6</span></div>
+    <div class="toc-row"><span class="toc-num">7.</span><span class="toc-title">Experimental Setup</span><span class="toc-page">6</span></div>
+    <div class="toc-section-gap"></div>
+    <div class="toc-row"><span class="toc-num">8.</span><span class="toc-title">Results</span><span class="toc-page">7</span></div>
+    <div class="toc-row"><span class="toc-num">9.</span><span class="toc-title">Discussion &amp; Model Comparison</span><span class="toc-page">8</span></div>
+    <div class="toc-row"><span class="toc-num">10.</span><span class="toc-title">Conclusion</span><span class="toc-page">9</span></div>
+    <div class="toc-section-gap"></div>
+    <div class="toc-row"><span class="toc-num"></span><span class="toc-title">References</span><span class="toc-page">9</span></div>
+
+  </div>
+  <div class="page-num">2</div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════
+     PAGE 3 — Introduction + Problem Definition + Dataset
+═══════════════════════════════════════════════════════════════ -->
+<div class="page">
+  <div class="content-page">
+
+    <div class="page-header">
+      <div class="page-header-left">CSE382 — MNIST Binary Classification &nbsp;|&nbsp; Phase 1 Report</div>
+      <div class="page-header-right">MAY 2026</div>
+    </div>
+
+    <!-- Section 1 -->
+    <div class="section-title">1. Introduction</div>
+
+    <p class="body">
+      Machine learning has fundamentally transformed image recognition — a task that once
+      required hand-crafted rule systems can now be solved robustly through learned models.
+      This report documents <span class="hl">Phase 1</span> of the CSE382 course project, in which we build and
+      evaluate a complete binary image-classification pipeline from scratch using only NumPy
+      for model logic and standard libraries for feature extraction.
+    </p>
+
+    <p class="body">
+      The objective is to classify MNIST handwritten digit images as either
+      <span class="hl">digit 0</span> or <span class="hl">digit 1</span>.
+      Four classifiers are implemented and tested against three distinct feature representations,
+      yielding twelve experiments in total. All model training algorithms — gradient descent,
+      nearest-neighbour search, hinge-loss optimisation, and recursive tree growing — are
+      coded from scratch in Python/NumPy without importing any sklearn model class.
+    </p>
+
+    <p class="body">
+      By systematically varying both the model and the feature type, we aim to understand
+      (i) which algorithm generalises best for this binary task, and (ii) how much the
+      choice of feature representation impacts downstream classification performance.
+    </p>
+
+    <hr class="section-rule">
+
+    <!-- Section 2 -->
+    <div class="section-title">2. Problem Definition</div>
+
+    <p class="body">
+      The task is a <span class="hl">supervised binary classification</span> problem.
+      Given a 28×28 greyscale image of a handwritten digit, the system must output label
+      <strong>0</strong> (digit zero) or <strong>1</strong> (digit one).
+    </p>
+
+    <ul class="blist">
+      <li><strong>Input space X</strong> — Raw 28×28 pixel images, flattened to 784-dimensional vectors normalised to [0, 1].</li>
+      <li><strong>Output space Y</strong> — Binary label ∈ {0, 1}.</li>
+      <li><strong>Hypothesis class</strong> — One of four classifiers: Logistic Regression, KNN, Linear SVM, or Decision Tree.</li>
+      <li><strong>Evaluation criterion</strong> — F1-score (primary), plus Accuracy, Precision, and Recall.</li>
+    </ul>
+
+    <p class="body">
+      The binary restriction to digits 0 and 1 was chosen because these two classes are
+      visually distinct, making performance differences between models and features clearly
+      visible while keeping training times manageable on CPU hardware.
+    </p>
+
+  </div>
+  <div class="page-num">3</div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════
+     PAGE 4 — Dataset + Data Processing
+═══════════════════════════════════════════════════════════════ -->
+<div class="page">
+  <div class="content-page">
+
+    <div class="page-header">
+      <div class="page-header-left">CSE382 — MNIST Binary Classification &nbsp;|&nbsp; Phase 1 Report</div>
+      <div class="page-header-right">MAY 2026</div>
+    </div>
+
+    <!-- Section 3 -->
+    <div class="section-title">3. Dataset Description</div>
+
+    <p class="body">
+      The <span class="hl">Modified National Institute of Standards and Technology (MNIST)</span> dataset
+      is one of the most widely-used benchmarks in machine learning. It contains 70,000
+      28×28 greyscale images of handwritten digits (0–9) with integer pixel values in [0, 255].
+      For this phase, only the subset containing digits <strong>0</strong> and <strong>1</strong>
+      is used.
+    </p>
+
+    <table class="report-table">
+      <thead>
+        <tr>
+          <th>Attribute</th>
+          <th>Value</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Total samples (0 and 1 only)</td><td>14,780</td></tr>
+        <tr><td>Image dimensions</td><td>28 × 28 pixels</td></tr>
+        <tr><td>Pixel depth</td><td>8-bit greyscale (0–255)</td></tr>
+        <tr><td>Class 0 (digit zero)</td><td>6,903 samples (~46.7%)</td></tr>
+        <tr><td>Class 1 (digit one)</td><td>7,877 samples (~53.3%)</td></tr>
+        <tr><td>Class imbalance ratio</td><td>1 : 1.14  (mildly imbalanced)</td></tr>
+        <tr><td>Train / Val / Test split</td><td>70% / 15% / 15%</td></tr>
+        <tr><td>Source</td><td>Fetched via sklearn fetch_openml("mnist_784")</td></tr>
+      </tbody>
+    </table>
+
+    <p class="body">
+      Stratified splits preserve the class ratio in every partition, ensuring evaluation
+      metrics are not biased by an accidental overrepresentation of one digit.
+      <code>RANDOM_STATE = 42</code> is used throughout for reproducibility.
+    </p>
+
+    <hr class="section-rule">
+
+    <!-- Section 4 -->
+    <div class="section-title">4. Data Processing &amp; Feature Extraction</div>
+
+    <p class="body">
+      After loading, all pixel values are normalised to [0.0, 1.0] by dividing by 255.
+      Three feature representations are extracted from the normalised data:
+    </p>
+
+    <div class="section-sub">4.1 Flatten (784-dim) <span class="status-done">DONE</span></div>
+    <p class="body">
+      Each image is reshaped into a flat 784-dimensional vector. No additional transformation
+      is applied. This baseline preserves full pixel information but ignores all spatial
+      structure beyond positional indexing.
+    </p>
+
+    <div class="section-sub">4.2 PCA — Principal Component Analysis (50-dim) <span class="status-done">DONE</span></div>
+    <p class="body">
+      A <code>StandardScaler</code> (zero mean, unit variance) is fitted on the training set and
+      applied to all splits before PCA. PCA reduces the 784-dimensional space to
+      <strong>50 principal components</strong>, capturing <strong>68.2% of the total variance</strong>.
+      Fitting is performed exclusively on training data; test and validation sets are only
+      transformed using the fitted parameters.
+    </p>
+
+    <div class="section-sub">4.3 HOG — Histogram of Oriented Gradients (144-dim) <span class="status-done">DONE</span></div>
+    <p class="body">
+      HOG encodes local edge directions. Each 28×28 image is processed with
+      <strong>9 orientation bins</strong>, <strong>8×8 pixels per cell</strong>, and
+      <strong>2×2 cells per block</strong> with L2-Hys normalisation, yielding a
+      144-dimensional descriptor per image. HOG features are then scaled with
+      <code>StandardScaler</code> to zero mean and unit variance.
+    </p>
+
+    <div class="formula-box">
+      HOG cell bins = 9 orientations × (28/8)² cells = 9 × 9 = 81 cells-total<br>
+      HOG block size = 2×2 cells → 2×2×9 = 36 values/block<br>
+      Feature length = (3×3 blocks) × 36 = 324 / 2-cell stride → 144-dim
+    </div>
+
+  </div>
+  <div class="page-num">4</div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════
+     PAGE 5 — Model Implementations
+═══════════════════════════════════════════════════════════════ -->
+<div class="page">
+  <div class="content-page">
+
+    <div class="page-header">
+      <div class="page-header-left">CSE382 — MNIST Binary Classification &nbsp;|&nbsp; Phase 1 Report</div>
+      <div class="page-header-right">MAY 2026</div>
+    </div>
+
+    <!-- Section 5 -->
+    <div class="section-title">5. Model Implementations</div>
+
+    <p class="body">
+      All four classifiers are implemented from scratch using <span class="hl">NumPy only</span>.
+      No sklearn model classes are imported. Each exposes a <code>fit(X, y)</code> and
+      <code>predict(X)</code> interface.
+    </p>
+
+    <div class="section-sub">5.1 Logistic Regression <span class="status-done">DONE</span></div>
+    <p class="body">
+      Weights <em>w</em> and bias <em>b</em> are initialised to zero. Binary cross-entropy
+      with L2 regularisation (parameter <em>C</em>) is minimised via
+      <strong>full-batch gradient descent</strong> for <em>n_iter = 300</em> steps at
+      learning rate <em>lr = 0.1</em>. The sigmoid is clipped at ±500 to prevent overflow.
+    </p>
+    <div class="formula-box">ŷ = σ(Xw + b)&nbsp;&nbsp;|&nbsp;&nbsp;σ(z) = 1 / (1 + e⁻ᶻ)<br>∂L/∂w = (Xᵀ(ŷ−y)) / n + w / C</div>
+
+    <div class="section-sub">5.2 K-Nearest Neighbours (k = 5) <span class="status-done">DONE</span></div>
+    <p class="body">
+      KNN is a non-parametric, lazy learner — training simply memorises the data.
+      At inference, Euclidean distance is computed via the <strong>vectorised identity</strong>
+      ‖a−b‖² = ‖a‖² + ‖b‖² − 2a·b, avoiding explicit loops over pairs. The k=5 nearest
+      neighbours are retrieved with <code>argsort</code> and the majority class is returned.
+    </p>
+    <div class="formula-box">D²[i,j] = Σ(xᵢ−xⱼ)² = ‖xᵢ‖² + ‖xⱼ‖² − 2 xᵢ·xⱼ<br>ŷᵢ = mode { y[k_indices[i]] }</div>
+
+    <div class="section-sub">5.3 Linear SVM (C = 1.0) <span class="status-done">DONE</span></div>
+    <p class="body">
+      The soft-margin SVM is trained by minimising the primal objective with
+      <strong>batch gradient descent</strong> for 300 iterations. Labels are converted to
+      {−1, +1} internally. The gradient is computed over all hinge-violating samples
+      (where <em>y_i · (w·xᵢ + b) &lt; 1</em>).
+    </p>
+    <div class="formula-box">L = ½‖w‖² + (C/n) Σ max(0, 1 − yᵢ(w·xᵢ+b))<br>∂L/∂w = w − (C/n) Σ_{violated} yᵢxᵢ</div>
+
+    <div class="section-sub">5.4 Decision Tree (max_depth = 10) <span class="status-done">DONE</span></div>
+    <p class="body">
+      The tree is grown recursively using <strong>Gini impurity</strong> as the split
+      criterion. At each node, 10 percentile-based threshold candidates are evaluated for
+      every feature. Recursion stops at maximum depth 10 or when a node is pure.
+      The tree is stored as nested Python tuples: leaves are integers (0 or 1);
+      internal nodes are (feature_index, threshold, left_subtree, right_subtree).
+    </p>
+    <div class="formula-box">Gini(y) = 2p(1−p)&nbsp;&nbsp;where p = mean(y)<br>Gain = Gini(parent) − (|L|/n)·Gini(L) − (|R|/n)·Gini(R)</div>
+
+  </div>
+  <div class="page-num">5</div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════
+     PAGE 6 — Loss Functions + Experimental Setup
+═══════════════════════════════════════════════════════════════ -->
+<div class="page">
+  <div class="content-page">
+
+    <div class="page-header">
+      <div class="page-header-left">CSE382 — MNIST Binary Classification &nbsp;|&nbsp; Phase 1 Report</div>
+      <div class="page-header-right">MAY 2026</div>
+    </div>
+
+    <!-- Section 6 -->
+    <div class="section-title">6. Loss Functions &amp; Optimization</div>
+
+    <table class="report-table">
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th>Loss Function</th>
+          <th>Optimizer</th>
+          <th>Hyperparameters</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Logistic Regression</td>
+          <td>Binary Cross-Entropy + L2</td>
+          <td>Full-batch GD</td>
+          <td>lr=0.1, n_iter=300, C=1.0</td>
+        </tr>
+        <tr>
+          <td>KNN</td>
+          <td>N/A (non-parametric)</td>
+          <td>N/A (lazy learner)</td>
+          <td>k=5</td>
+        </tr>
+        <tr>
+          <td>Linear SVM</td>
+          <td>Hinge Loss + L2</td>
+          <td>Full-batch GD</td>
+          <td>lr=0.01, n_iter=300, C=1.0</td>
+        </tr>
+        <tr>
+          <td>Decision Tree</td>
+          <td>Gini Impurity</td>
+          <td>Greedy recursive split</td>
+          <td>max_depth=10, n_thresh=10</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p class="body">
+      Gradient-based models (Logistic Regression, Linear SVM) update parameters as
+      <strong>θ ← θ − lr · ∇L</strong> at every iteration over the full training set.
+      Full-batch updates are stable for the sizes used here (~10,000 training samples)
+      and avoid the noise introduced by mini-batch or stochastic variants.
+    </p>
+
+    <p class="body">
+      KNN has no training-time optimisation — it defers all computation to inference.
+      The Decision Tree performs a one-pass greedy search at each node; no pruning
+      is applied beyond the depth limit, since the binary task at depth 10 is
+      effectively noise-free.
+    </p>
+
+    <hr class="section-rule">
+
+    <!-- Section 7 -->
+    <div class="section-title">7. Experimental Setup</div>
+
+    <p class="body">
+      Twelve experiments are run: one per (model, feature) combination. The procedure
+      for each experiment is identical:
+    </p>
+
+    <ul class="blist">
+      <li>Extract features from the training split only (fit); transform all splits (train, val, test).</li>
+      <li>Call <code>model.fit(X_train, y_train)</code> — no validation set is used during training (no early stopping).</li>
+      <li>Evaluate with <code>model.predict(X_test)</code> against held-out test labels.</li>
+      <li>Compute Accuracy, Precision, Recall, F1-score. Save confusion matrix PNG and model pickle.</li>
+    </ul>
+
+    <table class="report-table">
+      <thead>
+        <tr>
+          <th>Split</th>
+          <th>Samples</th>
+          <th>Fraction</th>
+          <th>Purpose</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Train</td><td>10,346</td><td>70%</td><td>Model fitting</td></tr>
+        <tr><td>Validation</td><td>2,217</td><td>15%</td><td>Hyperparameter tuning (future phases)</td></tr>
+        <tr><td>Test</td><td>2,217</td><td>15%</td><td>Final evaluation</td></tr>
+      </tbody>
+    </table>
+
+    <p class="body">
+      All splits are stratified (class ratio preserved). The same fixed splits are used
+      across all twelve experiments to ensure a fair comparison.
+      Hardware: standard CPU (no GPU). Total runtime ≈ 35 seconds, dominated by
+      HOG descriptor computation (~30 s for ~15,000 images).
+    </p>
+
+  </div>
+  <div class="page-num">6</div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════
+     PAGE 7 — Results
+═══════════════════════════════════════════════════════════════ -->
+<div class="page">
+  <div class="content-page">
+
+    <div class="page-header">
+      <div class="page-header-left">CSE382 — MNIST Binary Classification &nbsp;|&nbsp; Phase 1 Report</div>
+      <div class="page-header-right">MAY 2026</div>
+    </div>
+
+    <!-- Section 8 -->
+    <div class="section-title">8. Results</div>
+
+    <p class="body">
+      The table below reports test-set metrics for all twelve experiments, sorted by
+      F1-score (descending). The best result per metric is highlighted in green;
+      the worst in red.
+    </p>
+
+    <table class="report-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Model</th>
+          <th>Features</th>
+          <th>Accuracy</th>
+          <th>Precision</th>
+          <th>Recall</th>
+          <th>F1-score</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td>KNN</td><td>Flatten</td><td class="best">0.9991</td><td>0.9987</td><td class="best">1.0000</td><td class="best">0.9992</td></tr>
+        <tr><td>2</td><td>KNN</td><td>PCA</td><td>0.9968</td><td>0.9961</td><td>0.9974</td><td>0.9968</td></tr>
+        <tr><td>3</td><td>KNN</td><td>HOG</td><td>0.9955</td><td>0.9961</td><td>0.9948</td><td>0.9954</td></tr>
+        <tr><td>4</td><td>Linear SVM</td><td>Flatten</td><td>0.9955</td><td>0.9961</td><td>0.9948</td><td>0.9954</td></tr>
+        <tr><td>5</td><td>Decision Tree</td><td>Flatten</td><td>0.9941</td><td>0.9935</td><td>0.9948</td><td>0.9941</td></tr>
+        <tr><td>6</td><td>Logistic Reg.</td><td>Flatten</td><td>0.9937</td><td>0.9961</td><td>0.9909</td><td>0.9935</td></tr>
+        <tr><td>7</td><td>Decision Tree</td><td>HOG</td><td>0.9927</td><td>0.9922</td><td>0.9935</td><td>0.9929</td></tr>
+        <tr><td>8</td><td>Logistic Reg.</td><td>PCA</td><td>0.9914</td><td>0.9935</td><td>0.9896</td><td>0.9915</td></tr>
+        <tr><td>9</td><td>Linear SVM</td><td>PCA</td><td>0.9914</td><td>0.9922</td><td>0.9909</td><td>0.9915</td></tr>
+        <tr><td>10</td><td>Linear SVM</td><td>HOG</td><td>0.9905</td><td>0.9896</td><td>0.9909</td><td>0.9903</td></tr>
+        <tr><td>11</td><td>Decision Tree</td><td>PCA</td><td>0.9891</td><td>0.9896</td><td>0.9883</td><td>0.9889</td></tr>
+        <tr><td>12</td><td>Logistic Reg.</td><td>HOG</td><td class="worst">0.9873</td><td class="worst">0.9857</td><td class="worst">0.9883</td><td class="worst">0.9870</td></tr>
+      </tbody>
+    </table>
+    <div class="caption">Table 1 — Test-set metrics for all 12 experiments. Best values in green, worst in red.</div>
+
+    <p class="body">
+      All twelve experiments achieve <strong>F1 ≥ 0.987</strong>, reflecting the inherent
+      separability of digits 0 and 1. The spread from best (0.9992) to worst (0.9870)
+      is only 1.22 percentage points, yet the pattern is meaningful and consistent across
+      feature types.
+    </p>
+
+    <p class="body">
+      KNN dominates all three feature conditions.
+      Flatten features outperform PCA and HOG for every model — surprising given that
+      Flatten is the highest-dimensional representation (784-dim vs 50-dim vs 144-dim).
+      The loss in PCA variance (only 68.2% retained) appears to remove discriminative
+      information, while HOG's edge statistics provide less absolute information than
+      raw pixels for this simple binary task.
+    </p>
+
+  </div>
+  <div class="page-num">7</div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════
+     PAGE 8 — Discussion
+═══════════════════════════════════════════════════════════════ -->
+<div class="page">
+  <div class="content-page">
+
+    <div class="page-header">
+      <div class="page-header-left">CSE382 — MNIST Binary Classification &nbsp;|&nbsp; Phase 1 Report</div>
+      <div class="page-header-right">MAY 2026</div>
+    </div>
+
+    <!-- Section 9 -->
+    <div class="section-title">9. Discussion &amp; Model Comparison</div>
+
+    <div class="section-sub">9.1 KNN — Best Overall Performance</div>
+    <p class="body">
+      KNN with Flatten features achieves the top result: <strong>F1 = 0.9992</strong>,
+      Recall = 1.0000 (zero missed digit-1 samples). This is expected — digits 0 and 1 are
+      geometrically very different in pixel space, so nearest-neighbour voting in the original
+      784-dimensional space is extremely effective. The trade-off is inference time:
+      KNN must compute distances to all ~10,000 training samples for each test point,
+      making it impractical for real-time deployment or larger datasets.
+    </p>
+
+    <div class="section-sub">9.2 Linear SVM — Competitive with Flatten Features</div>
+    <p class="body">
+      Linear SVM with Flatten matches Decision Tree and outperforms Logistic Regression
+      on the same features (<strong>F1 = 0.9954</strong>). The hinge loss is well-suited
+      to linearly separable tasks — digits 0 and 1 are nearly linearly separable in
+      pixel space. The SVM margin criterion produces a more robust decision boundary than
+      logistic regression's cross-entropy for this distribution.
+    </p>
+
+    <div class="section-sub">9.3 Logistic Regression — Reasonable but Lower</div>
+    <p class="body">
+      Logistic Regression ranks 6th overall (<strong>F1 = 0.9935</strong> on Flatten).
+      The gap relative to our numpy GD result vs. a quasi-Newton solver (sklearn lbfgs)
+      is expected: batch gradient descent with a fixed learning rate converges more slowly
+      and may not reach the global optimum in 300 iterations. For HOG features (the lowest
+      ranked experiment, F1 = 0.9870), the 144-dimensional HOG space appears to require
+      more iterations or a different learning rate to converge fully.
+    </p>
+
+    <div class="section-sub">9.4 Decision Tree — Surprisingly Strong on HOG</div>
+    <p class="body">
+      The Decision Tree achieves <strong>F1 = 0.9929</strong> on HOG features, ranking 7th
+      overall — but this is 4 places higher than Logistic Regression on the same features.
+      Tree-based models can capture non-linear feature interactions without explicit
+      regularisation, which may explain the advantage when the feature space is more
+      compact and structured (as HOG is, compared to raw pixels).
+      On PCA features, the tree ranks last among its own feature conditions (F1 = 0.9889),
+      suggesting that the compressed 50-dim space retains less of the axis-aligned
+      structure that trees exploit.
+    </p>
+
+    <div class="section-sub">9.5 Feature Representation Analysis</div>
+    <table class="report-table">
+      <thead>
+        <tr><th>Feature</th><th>Dimensions</th><th>Best F1</th><th>Worst F1</th><th>Mean F1</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Flatten</td><td>784</td><td class="best">0.9992</td><td>0.9935</td><td class="best">0.9955</td></tr>
+        <tr><td>HOG</td><td>144</td><td>0.9954</td><td class="worst">0.9870</td><td>0.9914</td></tr>
+        <tr><td>PCA</td><td>50</td><td>0.9968</td><td>0.9889</td><td>0.9922</td></tr>
+      </tbody>
+    </table>
+    <div class="caption">Table 2 — Feature type comparison (best/worst/mean F1-score across 4 models).</div>
+
+    <p class="body">
+      Flatten features produce the highest mean F1 across all models. PCA slightly
+      outperforms HOG on average, but HOG can rank higher than PCA for specific models
+      (e.g., SVM HOG 0.9903 vs SVM PCA 0.9915 — PCA wins here, but Decision Tree
+      reverses this: HOG 0.9929 vs PCA 0.9889). The interaction between model inductive
+      bias and feature geometry is a key take-away: there is no universally best feature.
+    </p>
+
+  </div>
+  <div class="page-num">8</div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════
+     PAGE 9 — Conclusion + References
+═══════════════════════════════════════════════════════════════ -->
+<div class="page">
+  <div class="content-page">
+
+    <div class="page-header">
+      <div class="page-header-left">CSE382 — MNIST Binary Classification &nbsp;|&nbsp; Phase 1 Report</div>
+      <div class="page-header-right">MAY 2026</div>
+    </div>
+
+    <!-- Section 10 -->
+    <div class="section-title">10. Conclusion</div>
+
+    <p class="body">
+      This phase successfully demonstrates a complete binary image-classification pipeline
+      built from scratch. All four classifiers — implemented in pure NumPy — achieve
+      <strong>F1 ≥ 0.987</strong> on the test set, confirming that digits 0 and 1 are
+      highly separable under all tested conditions.
+    </p>
+
+    <p class="body">
+      The key findings are:
+    </p>
+
+    <ul class="blist">
+      <li><strong>KNN + Flatten</strong> is the best-performing combination (F1 = 0.9992, perfect recall), but is the most computationally expensive at inference time.</li>
+      <li><strong>Flatten features</strong> outperform both PCA and HOG across all four models, indicating that for this simple binary task, the additional information in the full 784-dim pixel space more than compensates for the higher dimensionality.</li>
+      <li><strong>PCA</strong> (68.2% variance retained, 50 components) loses enough information to cause a measurable drop in F1 compared to Flatten, particularly for KNN (−0.0024).</li>
+      <li><strong>HOG</strong> features benefit tree-based models more than gradient-based ones, reflecting the structural nature of HOG descriptors.</li>
+      <li><strong>Logistic Regression with HOG</strong> is the weakest combination (F1 = 0.9870), suggesting this learning rate and iteration count are insufficient for convergence in the HOG feature space.</li>
+    </ul>
+
+    <p class="body">
+      Phase 2 will extend the pipeline to multi-class classification (all 10 digits),
+      introduce cross-validation for hyperparameter selection, and explore kernel SVM
+      and ensemble methods to address the limitations identified here.
+    </p>
+
+    <hr class="section-rule">
+
+    <!-- References -->
+    <div class="section-title">References</div>
+
+    <p class="body" style="margin-bottom:2mm;">
+      [1] LeCun, Y., Cortes, C., &amp; Burges, C. (1998).
+      <em>The MNIST database of handwritten digits.</em>
+      http://yann.lecun.com/exdb/mnist/
+    </p>
+
+    <p class="body" style="margin-bottom:2mm;">
+      [2] Dalal, N., &amp; Triggs, B. (2005).
+      <em>Histograms of oriented gradients for human detection.</em>
+      IEEE CVPR, 886–893.
+    </p>
+
+    <p class="body" style="margin-bottom:2mm;">
+      [3] Jolliffe, I. T. (2002).
+      <em>Principal Component Analysis (2nd ed.).</em>
+      Springer Series in Statistics.
+    </p>
+
+    <p class="body" style="margin-bottom:2mm;">
+      [4] Cortes, C., &amp; Vapnik, V. (1995).
+      <em>Support-vector networks.</em>
+      Machine Learning, 20(3), 273–297.
+    </p>
+
+    <p class="body" style="margin-bottom:2mm;">
+      [5] Breiman, L., Friedman, J., Stone, C. J., &amp; Olshen, R. A. (1984).
+      <em>Classification and Regression Trees.</em>
+      Chapman &amp; Hall/CRC.
+    </p>
+
+    <p class="body">
+      [6] Pedregosa, F. et al. (2011).
+      <em>Scikit-learn: Machine Learning in Python.</em>
+      JMLR, 12, 2825–2830.
+    </p>
+
+  </div>
+  <div class="page-num">9</div>
+</div>
+
+</body>
+</html>

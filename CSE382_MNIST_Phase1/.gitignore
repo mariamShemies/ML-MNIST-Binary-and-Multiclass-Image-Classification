@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.env
+venv/
+.venv/
+
+# Outputs (large files) — keep CSVs but skip model binaries and big plots
+outputs/models/*.pkl
+outputs/plots/*.png
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# scikit-learn MNIST cache
+~/scikit_learn_data/
+
+# OS
+.DS_Store
+Thumbs.db
